@@ -44,6 +44,56 @@ if ($pacote -eq 'mudo') {
     Write-Host 'Sons: modo silencioso aplicado.'; Stop-Transcript | Out-Null; return
 }
 
+# Suporte a pacotes baixados da Biblioteca Online (C:\ProgramData\MonetIconPack\sons\online\<nome>)
+if ($pacote -like 'online:*') {
+    $oName = $pacote.Substring(7)
+    $oDir  = Join-Path (Join-Path $dir 'online') $oName
+    if (Test-Path $oDir) {
+        $wavFiles = @(Get-ChildItem $oDir -Filter '*.wav' -Recurse -ErrorAction SilentlyContinue)
+        $byName = @{}
+        foreach ($wf in $wavFiles) { $byName[$wf.BaseName.ToLower()] = $wf.FullName }
+        $fallback = if ($byName['default']) { $byName['default'] } elseif ($wavFiles.Count -gt 0) { $wavFiles[0].FullName } else { $null }
+        $evCandidates = @{
+            '.Default'              = @('default','ding','information','balloon')
+            'Notification.Default'  = @('balloon','notification','information','default')
+            'Notification.Reminder' = @('calendar','balloon','information','default')
+            'Notification.IM'       = @('message','balloon','information','default')
+            'Notification.Mail'     = @('mail','newmail','balloon','information','default')
+            'SystemAsterisk'        = @('information','asterisk','default')
+            'SystemExclamation'     = @('warning','exclamation','question','default')
+            'SystemHand'            = @('error','critical','hand','warning','default')
+            'SystemNotification'    = @('balloon','information','default')
+            'DeviceConnect'         = @('deviceconnect','hardwareinsert','connect','information','default')
+            'DeviceDisconnect'      = @('devicedisconnect','hardwareremove','disconnect','warning','default')
+            'DeviceFail'            = @('devicefail','hardwarefail','error','default')
+            'WindowsUAC'            = @('uac','question','warning','default')
+        }
+        $customMap = @{}
+        if ($cfg.sonsCustom) {
+            if ($cfg.sonsCustom -is [System.Collections.IDictionary]) { $customMap = $cfg.sonsCustom }
+            else { foreach ($pp in $cfg.sonsCustom.PSObject.Properties) { $customMap[$pp.Name] = $pp.Value } }
+        }
+        foreach ($ev in $eventNames) {
+            $chosen = $null
+            if ($customMap.ContainsKey($ev) -and $customMap[$ev] -and (Test-Path $customMap[$ev])) {
+                $chosen = $customMap[$ev]
+            } else {
+                foreach ($cand in $evCandidates[$ev]) {
+                    if ($byName.ContainsKey($cand)) { $chosen = $byName[$cand]; break }
+                }
+                if (-not $chosen) { $chosen = $fallback }
+            }
+            if ($chosen) {
+                $p = "$apps\$ev\.Current"; if (-not (Test-Path $p)) { New-Item $p -Force | Out-Null }
+                Set-ItemProperty $p '(default)' $chosen
+            }
+        }
+        Set-ItemProperty 'HKCU:\AppEvents\Schemes' '(default)' '.Current'
+        Write-Host "Sons: pacote online '$oName' aplicado ($($wavFiles.Count) arquivos .wav)."
+        Stop-Transcript | Out-Null; return
+    }
+}
+
 # Definições musicais por pacote (timbre + notas)
 $packDefs = @{
     material = @{
@@ -147,7 +197,7 @@ New-Item -ItemType Directory -Force $packDir | Out-Null
 
 $customMap = @{}
 if ($cfg.sonsCustom) {
-    if ($cfg.sonsCustom -is [hashtable]) { $customMap = $cfg.sonsCustom }
+    if ($cfg.sonsCustom -is [System.Collections.IDictionary]) { $customMap = $cfg.sonsCustom }
     else { foreach ($pp in $cfg.sonsCustom.PSObject.Properties) { $customMap[$pp.Name] = $pp.Value } }
 }
 

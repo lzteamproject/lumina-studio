@@ -97,6 +97,7 @@ function Get-CurrentWallpaperImage {
 . (Join-Path $PSScriptRoot 'cursores.ps1')
 . (Join-Path $PSScriptRoot 'estilo-helpers.ps1')
 . (Join-Path $PSScriptRoot 'audio-fx.ps1')
+. (Join-Path $PSScriptRoot 'sound-library.ps1')
 . (Join-Path $PSScriptRoot 'device-care.ps1')
 . (Join-Path $PSScriptRoot 'windhawk-hub.ps1')
 . (Join-Path $PSScriptRoot 'deps-updater.ps1')
@@ -196,12 +197,16 @@ function Get-Seed {
     </Style>
     <Style x:Key="Pill" TargetType="Button">
       <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Background" Value="{DynamicResource Primary}"/>
+      <Setter Property="Foreground" Value="{DynamicResource OnPrimary}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Padding" Value="18,9"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="b" CornerRadius="20" Padding="18,9" Background="{DynamicResource Primary}" RenderTransformOrigin="0.5,0.5">
+            <Border x:Name="b" CornerRadius="20" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" RenderTransformOrigin="0.5,0.5">
               <Border.RenderTransform><ScaleTransform x:Name="sc" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
-              <TextBlock Text="{TemplateBinding Content}" Foreground="{DynamicResource OnPrimary}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
@@ -228,12 +233,16 @@ function Get-Seed {
     </Style>
     <Style x:Key="PillTonal" TargetType="Button">
       <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Background" Value="{DynamicResource SecondaryContainer}"/>
+      <Setter Property="Foreground" Value="{DynamicResource OnSecondaryContainer}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Padding" Value="16,8"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="b" CornerRadius="20" Padding="16,8" Background="{DynamicResource SecondaryContainer}" RenderTransformOrigin="0.5,0.5">
+            <Border x:Name="b" CornerRadius="20" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" RenderTransformOrigin="0.5,0.5">
               <Border.RenderTransform><ScaleTransform x:Name="sc" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
-              <TextBlock Text="{TemplateBinding Content}" Foreground="{DynamicResource OnSecondaryContainer}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
@@ -684,6 +693,40 @@ function Get-Seed {
               <WrapPanel x:Name="SoundPackList"/>
               <TextBlock Text="Testar / Personalizar sons de eventos (clique esquerdo testa · botão direito escolhe .wav)" FontSize="12.5" Margin="2,10,0,8" Foreground="{DynamicResource OnSurfaceVar}"/>
               <WrapPanel x:Name="SoundEventList"/>
+            </StackPanel>
+          </Border>
+
+          <!-- Biblioteca de Sons Online (Repositórios da Internet) -->
+          <Border CornerRadius="24" Background="{DynamicResource SurfaceHigh}" Padding="20,16" Margin="0,0,0,12">
+            <StackPanel>
+              <Grid Margin="0,0,0,6">
+                <StackPanel>
+                  <TextBlock Text="Biblioteca de Sons Online (Repositórios da Internet)" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
+                  <TextBlock x:Name="TxtSoundRepoInfo" Text="Baixe pacotes completos de sons .wav do GitHub (macOS, Android, Windows clássico, Games, Abstract) e aplique com 1 clique" FontSize="12" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap"/>
+                </StackPanel>
+                <Button x:Name="BtnSoundRepoRefresh" Style="{StaticResource PillTonal}" Content="Carregar Catálogo Online" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+              </Grid>
+              <Grid Margin="0,4,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBox x:Name="TbSoundRepoSearch" Height="32" Padding="10,5" Background="{DynamicResource Surface}" Foreground="{DynamicResource OnSurface}" BorderBrush="{DynamicResource Outline}" VerticalContentAlignment="Center"/>
+                <WrapPanel Grid.Column="1" x:Name="SoundRepoCatList" Margin="10,0,0,0" VerticalAlignment="Center"/>
+              </Grid>
+              <Border CornerRadius="16" Background="{DynamicResource Surface}" Padding="8" MaxHeight="240" Margin="0,0,0,10">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                  <StackPanel x:Name="SoundRepoList"/>
+                </ScrollViewer>
+              </Border>
+              <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBox x:Name="TbSoundUrl" Height="32" Padding="10,5" Background="{DynamicResource Surface}" Foreground="{DynamicResource OnSurface}" BorderBrush="{DynamicResource Outline}" VerticalContentAlignment="Center" ToolTip="Cole uma URL direta de arquivo .wav, .zip ou .ths"/>
+                <Button x:Name="BtnSoundUrlInstall" Grid.Column="1" Style="{StaticResource Pill}" Content="+ Baixar da URL" Margin="8,0,0,0"/>
+              </Grid>
+              <WrapPanel>
+                <Button x:Name="BtnSndSiteGh" Style="{StaticResource PillTonal}" Content="GitHub Sound Schemes" Margin="0,0,8,4"/>
+                <Button x:Name="BtnSndSiteKenney" Style="{StaticResource PillTonal}" Content="Kenney UI Audio (CC0)" Margin="0,0,8,4"/>
+                <Button x:Name="BtnSndSiteFreesound" Style="{StaticResource PillTonal}" Content="Freesound.org" Margin="0,0,8,4"/>
+                <Button x:Name="BtnSndSiteMixkit" Style="{StaticResource PillTonal}" Content="Mixkit UI Sounds" Margin="0,0,0,4"/>
+              </WrapPanel>
             </StackPanel>
           </Border>
 
@@ -1345,7 +1388,7 @@ function Get-Seed {
 
                 <TextBlock Text="Lumina Studio" FontSize="34" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,12">
-                  <TextBlock x:Name="TxtUpdBadge" Text="v1.0.0" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}" Margin="0,0,8,0"/>
+                  <TextBlock x:Name="TxtUpdBadge" Text="v1.0.1" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}" Margin="0,0,8,0"/>
                   <TextBlock x:Name="TxtUpdCurrent" Text="· created by lzteamproject · Windows 11" FontSize="12.5" Foreground="#C8CAD8"/>
                 </StackPanel>
 
@@ -1969,7 +2012,7 @@ function New-Chip($label, $selected, $tag, $dots = @()) {
 $estilos   = [ordered]@{ tonal = 'Tonal'; vibrante = 'Vibrante'; expressivo = 'Expressivo'; suave = 'Suave'; mono = 'Monocromático' }
 $contrastes = [ordered]@{ padrao = 'Padrão'; medio = 'Médio'; alto = 'Alto' }
 $cantosOp  = [ordered]@{ menor = 'Menor'; padrao = 'Padrão'; maior = 'Maior'; maximo = 'Máximo' }
-function Cur($key, $def) { $v = $cfg[$key]; if ($v) { "$v" } else { $def } }
+function Cur($key, $def) { $v = $script:cfg[$key]; if ($v) { "$v" } else { $def } }
 function Update-Chips {
     $s = Get-Seed
     $ui.StyleList.Children.Clear(); $ui.ContrastList.Children.Clear(); $ui.CornerList.Children.Clear()
@@ -2026,7 +2069,7 @@ function Update-DockPanel {
     }
     $customMap = @{}
     if ($cfg.coresApps) {
-        if ($cfg.coresApps -is [hashtable]) { $customMap = $cfg.coresApps }
+        if ($cfg.coresApps -is [System.Collections.IDictionary]) { $customMap = $cfg.coresApps }
         else { foreach ($pp in $cfg.coresApps.PSObject.Properties) { $customMap[$pp.Name] = $pp.Value } }
     }
     foreach ($an in ($appNames | Sort-Object -Unique)) {
@@ -2783,9 +2826,14 @@ $ui.BtnReapply.Add_Click({
 $script:eqSliders = @(); $script:eqLabels = @(); $script:fxUpdating = $false
 function Get-AudioFxState {
     $d = Get-DefaultAudioFxConfig
-    if ($cfg.audioFx) {
-        if ($cfg.audioFx -is [hashtable]) { foreach ($k in $cfg.audioFx.Keys) { $d[$k] = $cfg.audioFx[$k] } }
-        else { foreach ($p in $cfg.audioFx.PSObject.Properties) { $d[$p.Name] = $p.Value } }
+    $validKeys = @('ativo','preset','eq','bass','clarity','surround','tube','preamp','antiClip','spatialMode')
+    $src = $script:cfg.audioFx
+    if ($src) {
+        if ($src -is [System.Collections.IDictionary]) {
+            foreach ($k in $validKeys) { if ($src.Contains($k)) { $d[$k] = $src[$k] } }
+        } else {
+            foreach ($p in $src.PSObject.Properties) { if ($validKeys -contains $p.Name) { $d[$p.Name] = $p.Value } }
+        }
     }
     $d
 }
@@ -2840,7 +2888,7 @@ function Update-AudioTab {
             $dlg = New-Object System.Windows.Forms.OpenFileDialog; $dlg.Filter = 'Áudio WAV (*.wav)|*.wav'; $dlg.Title = "Escolher .wav para $evKey"
             if ($dlg.ShowDialog() -ne 'OK') { return }
             $ht = @{}
-            if ($cfg.sonsCustom -is [hashtable]) { $ht = $cfg.sonsCustom }
+            if ($cfg.sonsCustom -is [System.Collections.IDictionary]) { $ht = $cfg.sonsCustom }
             elseif ($cfg.sonsCustom) { foreach ($pp in $cfg.sonsCustom.PSObject.Properties) { $ht[$pp.Name] = $pp.Value } }
             $ht[$evKey] = $dlg.FileName
             $script:cfg.sonsCustom = $ht; Save-Config
@@ -2885,6 +2933,8 @@ function Update-AudioTab {
     if ($script:SpatialModes[$curSp]) {
         $ui.TxtSpatialDesc.Text = "$($script:SpatialModes[$curSp].nome) — $($script:SpatialModes[$curSp].desc)"
     }
+    if ($script:soundRepoItems.Count -eq 0) { $script:soundRepoItems = @(Get-InstalledOnlineSoundPacks) }
+    Render-SoundRepoList
 }
 
 $ui.SlFxBass.Add_ValueChanged({ if (-not $script:fxUpdating) { $ui.TxtFxBass.Text = "+$([math]::Round($this.Value,1)) dB"; Show-ContextPreview 'audio' } })
@@ -2938,6 +2988,135 @@ $ui.BtnPlgFxSound.Add_Click({ Set-Status (Invoke-AudioPluginAction 'fxsound') })
 $ui.BtnPlgPeace.Add_Click({ Set-Status (Invoke-AudioPluginAction 'peace') })
 $ui.BtnPlgDolby.Add_Click({ Set-Status (Invoke-AudioPluginAction 'dolby_access') })
 $ui.BtnPlgDts.Add_Click({ Set-Status (Invoke-AudioPluginAction 'dts_unbound') })
+
+# ---------------- Biblioteca de Sons Online (Repositórios da Internet) ----------------
+$script:soundRepoItems = @()
+$script:soundRepoCat   = 'Todos'
+
+function Render-SoundRepoList {
+    $ui.SoundRepoCatList.Children.Clear()
+    foreach ($cat in @('Todos','Baixados','Other-OS','Windows','Abstract','Games','Entertainment')) {
+        $ch = New-Object Windows.Controls.Border
+        $ch.CornerRadius = [Windows.CornerRadius]::new(14); $ch.Padding = Th '10,4,10,4'; $ch.Margin = Th '0,0,6,0'; $ch.Cursor = $hand; $ch.Tag = $cat
+        $sel = ($script:soundRepoCat -eq $cat)
+        $ch.Background = if ($sel) { $win.Resources['PrimaryContainer'] } else { $win.Resources['Surface'] }
+        $tb = New-Object Windows.Controls.TextBlock; $tb.Text = $cat; $tb.FontSize = 11.5
+        $tb.Foreground = if ($sel) { $win.Resources['OnPrimaryContainer'] } else { $win.Resources['OnSurface'] }
+        $ch.Child = $tb
+        $ch.Add_MouseLeftButtonDown({ param($s,$e) $e.Handled = $true; $script:soundRepoCat = "$($s.Tag)"; Render-SoundRepoList })
+        [void]$ui.SoundRepoCatList.Children.Add($ch)
+    }
+
+    $ui.SoundRepoList.Children.Clear()
+    $q = if ($ui.TbSoundRepoSearch.Text) { $ui.TbSoundRepoSearch.Text.Trim() } else { '' }
+    $list = @($script:soundRepoItems)
+    if ($script:soundRepoCat -eq 'Baixados') {
+        $list = @(Get-InstalledOnlineSoundPacks)
+    } elseif ($script:soundRepoCat -ne 'Todos') {
+        $list = @($list | Where-Object { $_.Category -eq $script:soundRepoCat })
+    }
+    if ($q) {
+        $list = @($list | Where-Object { $_.Name -like "*$q*" -or $_.Category -like "*$q*" })
+    }
+
+    if ($list.Count -eq 0) {
+        $empty = New-Object Windows.Controls.TextBlock
+        $empty.Text = if ($script:soundRepoItems.Count -eq 0) { 'Clique em "Carregar Catálogo Online" para listar 100+ pacotes de sons .wav do GitHub.' } else { 'Nenhum pacote encontrado para esse filtro.' }
+        $empty.FontSize = 12; $empty.Foreground = $win.Resources['OnSurfaceVar']; $empty.Margin = Th '8,10,8,10'
+        [void]$ui.SoundRepoList.Children.Add($empty)
+        return
+    }
+
+    $curPack = if ($script:cfg.pacoteSom) { "$($script:cfg.pacoteSom)" } else { '' }
+    $shown = 0
+    foreach ($it in $list) {
+        if ($shown -ge 45) { break }
+        $shown++
+        $row = New-Object Windows.Controls.Border
+        $row.CornerRadius = [Windows.CornerRadius]::new(12); $row.Background = $win.Resources['SurfaceHigh']; $row.Padding = Th '12,8,12,8'; $row.Margin = Th '0,0,0,6'
+        $rg = New-Object Windows.Controls.Grid
+        [void]$rg.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = '*' }))
+        [void]$rg.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = 'Auto' }))
+
+        $info = New-Object Windows.Controls.StackPanel; $info.VerticalAlignment = 'Center'
+        $isActive = ($curPack -eq "online:$($it.Id)")
+        $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = $(if ($isActive) { "✓ $($it.Name) (Em uso)" } else { "$($it.Name)" }); $t1.FontSize = 13; $t1.FontWeight = 'SemiBold'
+        $t1.Foreground = if ($isActive) { $win.Resources['Primary'] } else { $win.Resources['OnSurface'] }
+        $t2 = New-Object Windows.Controls.TextBlock; $t2.Text = "Categoria: $($it.Category)" + $(if ($it.Installed) { ' · Baixado no PC' } else { ' · Repositório GitHub (.wav)' }); $t2.FontSize = 11; $t2.Foreground = $win.Resources['OnSurfaceVar']
+        [void]$info.Children.Add($t1); [void]$info.Children.Add($t2)
+        [Windows.Controls.Grid]::SetColumn($info, 0); [void]$rg.Children.Add($info)
+
+        $acts = New-Object Windows.Controls.StackPanel; $acts.Orientation = 'Horizontal'; $acts.VerticalAlignment = 'Center'
+        if ($it.Installed) {
+            $bPlay = New-Object Windows.Controls.Button; $bPlay.Content = '▶ Testar'; $bPlay.Style = $win.Resources['PillTonal']; $bPlay.Margin = Th '0,0,6,0'; $bPlay.Tag = $it
+            $bPlay.Add_Click({ [void](Play-OnlineSoundPreview $this.Tag.Id) })
+            [void]$acts.Children.Add($bPlay)
+
+            $bApp = New-Object Windows.Controls.Button; $bApp.Content = if ($isActive) { 'Em uso' } else { 'Aplicar' }; $bApp.Style = $win.Resources['Pill']; $bApp.Tag = $it
+            $bApp.Add_Click({
+                $pk = $this.Tag
+                $script:cfg.pacoteSom = "online:$($pk.Id)"; $script:cfg.sonsMonet = $true; Save-Config
+                & "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'sons.ps1') | Out-Null
+                [void](Play-OnlineSoundPreview $pk.Id)
+                Update-AudioTab; Render-SoundRepoList
+                Set-Status "Pacote de sons '$($pk.Name)' aplicado ao Windows!"
+            })
+            [void]$acts.Children.Add($bApp)
+        } else {
+            $bDl = New-Object Windows.Controls.Button; $bDl.Content = 'Baixar e Aplicar'; $bDl.Style = $win.Resources['Pill']; $bDl.Tag = $it
+            $bDl.Add_Click({
+                $pk = $this.Tag; $this.Content = 'Baixando…'; $this.IsEnabled = $false
+                [Windows.Forms.Application]::DoEvents()
+                $res = Install-OnlineSoundPack $pk.Url $pk.Id
+                $this.IsEnabled = $true
+                if ($res.Ok) {
+                    $pk.Installed = $true
+                    $script:cfg.pacoteSom = "online:$($res.Id)"; $script:cfg.sonsMonet = $true; Save-Config
+                    & "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'sons.ps1') | Out-Null
+                    [void](Play-OnlineSoundPreview $res.Id)
+                    Update-AudioTab; Render-SoundRepoList
+                    Set-Status "$($res.Message) Aplicado ao Windows!"
+                } else {
+                    $this.Content = 'Baixar e Aplicar'
+                    Set-Status $res.Message
+                }
+            })
+            [void]$acts.Children.Add($bDl)
+        }
+        [Windows.Controls.Grid]::SetColumn($acts, 1); [void]$rg.Children.Add($acts)
+        $row.Child = $rg
+        [void]$ui.SoundRepoList.Children.Add($row)
+    }
+}
+
+$ui.BtnSoundRepoRefresh.Add_Click({
+    $ui.TxtSoundRepoInfo.Text = 'Carregando catálogo de pacotes de som do GitHub…'
+    [Windows.Forms.Application]::DoEvents()
+    $script:soundRepoItems = @(Get-OnlineSoundCatalog)
+    $ui.TxtSoundRepoInfo.Text = "$($script:soundRepoItems.Count) pacotes de sons .wav disponíveis (ORelio/Sound-Manager-Schemes + baixados locais)."
+    Render-SoundRepoList
+})
+$ui.TbSoundRepoSearch.Add_TextChanged({ Render-SoundRepoList })
+$ui.BtnSoundUrlInstall.Add_Click({
+    $u = "$($ui.TbSoundUrl.Text)".Trim()
+    if (-not $u -or $u -notmatch '^https?://') { Set-Status 'Cole uma URL válida começando com https:// (.wav, .zip ou .ths).'; return }
+    $name = [IO.Path]::GetFileNameWithoutExtension(($u -split '\?')[0])
+    Set-Status "Baixando pacote de som de $u…"
+    [Windows.Forms.Application]::DoEvents()
+    $res = Install-OnlineSoundPack $u $name
+    if ($res.Ok) {
+        $script:cfg.pacoteSom = "online:$($res.Id)"; $script:cfg.sonsMonet = $true; Save-Config
+        & "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'sons.ps1') | Out-Null
+        [void](Play-OnlineSoundPreview $res.Id)
+        $script:soundRepoCat = 'Baixados'; $ui.TbSoundUrl.Text = ''
+        Update-AudioTab; Render-SoundRepoList
+        Set-Status "$($res.Message) Aplicado ao Windows!"
+    } else { Set-Status $res.Message }
+})
+$ui.BtnSndSiteGh.Add_Click({ Start-Process 'https://github.com/ORelio/Sound-Manager-Schemes' })
+$ui.BtnSndSiteKenney.Add_Click({ Start-Process 'https://kenney.nl/assets/interface-sounds' })
+$ui.BtnSndSiteFreesound.Add_Click({ Start-Process 'https://freesound.org/search/?q=ui+notification+click' })
+$ui.BtnSndSiteMixkit.Add_Click({ Start-Process 'https://mixkit.co/free-sound-effects/notification/' })
 
 # ---------------- Editor Completo PulseLyrics (16 Seções do Wallpaper Engine) ----------------
 $script:pulseEd = @{}
@@ -4128,7 +4307,7 @@ $ui.BtnOpenLiveCaptions.Add_Click({ Set-Status (Invoke-LuminaDependencyAction 'l
 $ui.BtnDepsLiveCaptions.Add_Click({ Set-Status (Invoke-LuminaDependencyAction 'live_captions') })
 
 function Set-CfgSafe([string]$key, $val) {
-    if ($script:cfg -is [hashtable]) { $script:cfg[$key] = $val }
+    if ($script:cfg -is [System.Collections.IDictionary]) { $script:cfg[$key] = $val }
     else { $script:cfg | Add-Member -NotePropertyName $key -NotePropertyValue $val -Force }
 }
 

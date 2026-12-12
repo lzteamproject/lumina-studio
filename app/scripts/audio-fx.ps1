@@ -41,7 +41,7 @@ function Get-AudioFxEngineStatus {
 }
 
 function Get-DefaultAudioFxConfig {
-    [ordered]@{
+    @{
         ativo       = $true
         preset      = 'dolby_cinema'
         eq          = @(3,4,2,0,-1,1,2,3,4,3)
