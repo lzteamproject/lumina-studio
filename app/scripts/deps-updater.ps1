@@ -448,5 +448,5 @@ function Invoke-LuminaDependencyAction([string]$id) {
             return 'Instalação do Lively Wallpaper iniciada.'
         }
     }
-    return 'lzteamproject/lumina-studio'
+    return ''
 }
