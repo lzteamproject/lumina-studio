@@ -98,6 +98,7 @@ function Get-CurrentWallpaperImage {
 . (Join-Path $PSScriptRoot 'estilo-helpers.ps1')
 . (Join-Path $PSScriptRoot 'audio-fx.ps1')
 . (Join-Path $PSScriptRoot 'sound-library.ps1')
+. (Join-Path $PSScriptRoot 'pulse-labels.ps1')
 . (Join-Path $PSScriptRoot 'device-care.ps1')
 . (Join-Path $PSScriptRoot 'windhawk-hub.ps1')
 . (Join-Path $PSScriptRoot 'deps-updater.ps1')
@@ -3158,26 +3159,53 @@ function Show-PulseLyricsAllSettingsDialog {
         } catch {}
     }
 
-    # Agrupa todas as propriedades pelas 16 seções (type == 'group' ordenadas por 'order')
+    # Agrupa todas as propriedades pelas 17 seções com nomes e descrições amigáveis em PT-BR
     $orderedProps = @($proj.general.properties.PSObject.Properties | Sort-Object { [int]$_.Value.order })
-    $groups = New-Object System.Collections.Generic.List[object]
-    $curGrp = [pscustomobject]@{ id = 'g_general'; title = 'Geral & Perfil'; items = (New-Object System.Collections.Generic.List[object]) }
+    $rawGroups = @{}
+    $curId = 'g_general'
+    $rawGroups[$curId] = [pscustomobject]@{
+        id    = $curId
+        title = if ($script:PulseGroupMeta[$curId]) { $script:PulseGroupMeta[$curId].title } else { 'Geral & Perfil' }
+        desc  = if ($script:PulseGroupMeta[$curId]) { $script:PulseGroupMeta[$curId].desc } else { '' }
+        items = (New-Object System.Collections.Generic.List[object])
+    }
     foreach ($p in $orderedProps) {
         $v = $p.Value
         if ($p.Name -eq 'schemecolor') { continue }
         if ($v.type -eq 'group') {
-            if ($curGrp.items.Count -gt 0) { $groups.Add($curGrp) }
-            $curGrp = [pscustomobject]@{ id = $p.Name; title = "$($v.text)"; items = (New-Object System.Collections.Generic.List[object]) }
+            $curId = $p.Name
+            $gm = $script:PulseGroupMeta[$curId]
+            $rawGroups[$curId] = [pscustomobject]@{
+                id    = $curId
+                title = if ($gm) { $gm.title } else { "$($v.text)" }
+                desc  = if ($gm) { $gm.desc } else { '' }
+                items = (New-Object System.Collections.Generic.List[object])
+            }
         } else {
+            $pm = $script:PulsePropMeta[$p.Name]
             $curVal = if ($savedVals.ContainsKey($p.Name)) { $savedVals[$p.Name] } else { $v.value }
-            $curGrp.items.Add([pscustomobject]@{ name = $p.Name; def = $v; val = $curVal })
+            $rawGroups[$curId].items.Add([pscustomobject]@{
+                name    = $p.Name
+                label   = if ($pm) { $pm.name } else { "$($v.text)" }
+                desc    = if ($pm) { $pm.desc } else { "$($v.text)" }
+                unit    = if ($pm -and $pm.unit) { $pm.unit } else { '' }
+                def     = $v
+                defVal  = $v.value
+                val     = $curVal
+            })
         }
     }
-    if ($curGrp.items.Count -gt 0) { $groups.Add($curGrp) }
+    $groups = New-Object System.Collections.Generic.List[object]
+    foreach ($gid in $script:PulseGroupOrder) {
+        if ($rawGroups.ContainsKey($gid) -and $rawGroups[$gid].items.Count -gt 0) { $groups.Add($rawGroups[$gid]) }
+    }
+    foreach ($gid in $rawGroups.Keys) {
+        if (($script:PulseGroupOrder -notcontains $gid) -and $rawGroups[$gid].items.Count -gt 0) { $groups.Add($rawGroups[$gid]) }
+    }
 
     $dlg = New-Object Windows.Window
-    $dlg.Title = 'PulseLyrics — Todas as Configurações (16 Seções)'
-    $dlg.Width = 940; $dlg.Height = 650; $dlg.MinWidth = 760; $dlg.MinHeight = 520
+    $dlg.Title = 'PulseLyrics — Ajustes Finos e Configurações Completas'
+    $dlg.Width = 990; $dlg.Height = 670; $dlg.MinWidth = 780; $dlg.MinHeight = 540
     $dlg.WindowStartupLocation = 'CenterOwner'; $dlg.Owner = $win
     foreach ($rk in $win.Resources.Keys) { try { $dlg.Resources[$rk] = $win.Resources[$rk] } catch {} }
     $dlg.Background = $win.Resources['Bg']; $dlg.Foreground = $win.Resources['OnSurface']
@@ -3191,23 +3219,23 @@ function Show-PulseLyricsAllSettingsDialog {
     # Cabeçalho + busca
     $hdr = New-Object Windows.Controls.Grid; $hdr.Margin = Th '0,0,0,12'
     [void]$hdr.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = '*' }))
-    [void]$hdr.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = 260 }))
+    [void]$hdr.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = 270 }))
     $hStack = New-Object Windows.Controls.StackPanel
-    $hTitle = New-Object Windows.Controls.TextBlock; $hTitle.Text = 'Estúdio PulseLyrics — Configurações Completas'; $hTitle.FontSize = 18; $hTitle.FontWeight = 'SemiBold'; $hTitle.Foreground = $win.Resources['Primary']
-    $hSub   = New-Object Windows.Controls.TextBlock; $hSub.Text = 'Todas as 16 categorias do Wallpaper Engine aplicadas ao vivo no papel de parede'; $hSub.FontSize = 12; $hSub.Foreground = $win.Resources['OnSurfaceVar']
+    $hTitle = New-Object Windows.Controls.TextBlock; $hTitle.Text = 'Estúdio PulseLyrics — Ajustes Finos'; $hTitle.FontSize = 18; $hTitle.FontWeight = 'SemiBold'; $hTitle.Foreground = $win.Resources['Primary']
+    $hSub   = New-Object Windows.Controls.TextBlock; $hSub.Text = 'Personalize cada detalhe do papel de parede em tempo real com nomes claros em português'; $hSub.FontSize = 12; $hSub.Foreground = $win.Resources['OnSurfaceVar']
     [void]$hStack.Children.Add($hTitle); [void]$hStack.Children.Add($hSub)
     [Windows.Controls.Grid]::SetColumn($hStack, 0); [void]$hdr.Children.Add($hStack)
 
     $tbSearch = New-Object Windows.Controls.TextBox
     $tbSearch.Height = 32; $tbSearch.Padding = Th '10,5,10,5'; $tbSearch.VerticalAlignment = 'Center'
     $tbSearch.Background = $win.Resources['SurfaceHigh']; $tbSearch.Foreground = $win.Resources['OnSurface']; $tbSearch.BorderBrush = $win.Resources['Outline']
-    $tbSearch.Tag = 'Filtrar configuração…'
+    $tbSearch.ToolTip = 'Pesquise por nome (ex: relógio, grave, fonte, PNG, cor, shake...)'
     [Windows.Controls.Grid]::SetColumn($tbSearch, 1); [void]$hdr.Children.Add($tbSearch)
     [Windows.Controls.Grid]::SetRow($hdr, 0); [void]$root.Children.Add($hdr)
 
-    # Corpo: 16 seções à esquerda + propriedades à direita
+    # Corpo: seções organizadas à esquerda + ajustes finos à direita
     $body = New-Object Windows.Controls.Grid
-    [void]$body.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = 265 }))
+    [void]$body.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = 260 }))
     [void]$body.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = 12 }))
     [void]$body.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = '*' }))
 
@@ -3226,8 +3254,8 @@ function Show-PulseLyricsAllSettingsDialog {
 
     # Rodapé
     $ftr = New-Object Windows.Controls.Grid; $ftr.Margin = Th '0,12,0,0'
-    $lblSt = New-Object Windows.Controls.TextBlock; $lblSt.Text = 'Alterações são aplicadas instantaneamente ao papel de parede.'; $lblSt.FontSize = 12; $lblSt.Foreground = $win.Resources['OnSurfaceVar']; $lblSt.VerticalAlignment = 'Center'
-    $btnClose = New-Object Windows.Controls.Button; $btnClose.Content = 'Fechar'; $btnClose.Style = $win.Resources['Pill']; $btnClose.HorizontalAlignment = 'Right'
+    $lblSt = New-Object Windows.Controls.TextBlock; $lblSt.Text = 'Alterações aplicadas ao vivo · clique em ↺ em qualquer item para restaurar o padrão.'; $lblSt.FontSize = 12; $lblSt.Foreground = $win.Resources['OnSurfaceVar']; $lblSt.VerticalAlignment = 'Center'
+    $btnClose = New-Object Windows.Controls.Button; $btnClose.Content = 'Fechar'; $btnClose.Style = $dlg.Resources['Pill']; $btnClose.HorizontalAlignment = 'Right'
     [void]$ftr.Children.Add($lblSt); [void]$ftr.Children.Add($btnClose)
     [Windows.Controls.Grid]::SetRow($ftr, 2); [void]$root.Children.Add($ftr)
 
@@ -3242,6 +3270,19 @@ function Show-PulseLyricsAllSettingsDialog {
         tbSearch   = $tbSearch
         activeIdx  = 0
         navBtns    = @()
+    }
+
+    function Convert-WeColorToBrush([string]$weCol) {
+        try {
+            $p = ($weCol -split '\s+') | Where-Object { $_ -ne '' }
+            if ($p.Count -ge 3) {
+                $r = [byte][math]::Max(0, [math]::Min(255, [math]::Round([double]::Parse($p[0], [Globalization.CultureInfo]::InvariantCulture) * 255)))
+                $g = [byte][math]::Max(0, [math]::Min(255, [math]::Round([double]::Parse($p[1], [Globalization.CultureInfo]::InvariantCulture) * 255)))
+                $b = [byte][math]::Max(0, [math]::Min(255, [math]::Round([double]::Parse($p[2], [Globalization.CultureInfo]::InvariantCulture) * 255)))
+                return (New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb($r, $g, $b)))
+            }
+        } catch {}
+        return [Windows.Media.Brushes]::White
     }
 
     function Render-PulseEdSection([int]$idx, [string]$filter = '') {
@@ -3262,30 +3303,38 @@ function Show-PulseLyricsAllSettingsDialog {
         }
         $rp = $ed.rightPanel; $rp.Children.Clear()
         $itemsToShow = New-Object System.Collections.Generic.List[object]
+        $secDesc = ''
         if (-not [string]::IsNullOrWhiteSpace($filter)) {
-            $secTitle = "Resultados da busca: '$filter'"
+            $secTitle = "Resultados para '$filter'"
             foreach ($g in $ed.groups) {
                 foreach ($it in $g.items) {
-                    if ($it.def.text -like "*$filter*" -or $it.name -like "*$filter*" -or $g.title -like "*$filter*") { $itemsToShow.Add($it) }
+                    if ($it.label -like "*$filter*" -or $it.desc -like "*$filter*" -or $it.def.text -like "*$filter*" -or $it.name -like "*$filter*" -or $g.title -like "*$filter*") { $itemsToShow.Add($it) }
                 }
             }
+            $secDesc = "$($itemsToShow.Count) ajuste(s) encontrado(s) em todas as categorias."
         } else {
             $g = $ed.groups[$idx]
-            $secTitle = "$($g.title) ($($g.items.Count) opções)"
+            $secTitle = "$($g.title)"
+            $secDesc  = "$($g.desc)"
             foreach ($it in $g.items) { $itemsToShow.Add($it) }
         }
-        $tHdr = New-Object Windows.Controls.TextBlock; $tHdr.Text = $secTitle; $tHdr.FontSize = 15.5; $tHdr.FontWeight = 'SemiBold'; $tHdr.Foreground = $win.Resources['Primary']; $tHdr.Margin = Th '0,0,0,12'
+        $tHdr = New-Object Windows.Controls.TextBlock; $tHdr.Text = $secTitle; $tHdr.FontSize = 16; $tHdr.FontWeight = 'SemiBold'; $tHdr.Foreground = $win.Resources['Primary']; $tHdr.Margin = Th '0,0,0,2'
         [void]$rp.Children.Add($tHdr)
+        if ($secDesc) {
+            $tSub = New-Object Windows.Controls.TextBlock; $tSub.Text = $secDesc; $tSub.FontSize = 12; $tSub.Foreground = $win.Resources['OnSurfaceVar']; $tSub.TextWrapping = 'Wrap'; $tSub.Margin = Th '0,0,0,12'
+            [void]$rp.Children.Add($tSub)
+        }
 
         foreach ($it in $itemsToShow) {
-            $row = New-Object Windows.Controls.Border; $row.CornerRadius = [Windows.CornerRadius]::new(14); $row.Background = $win.Resources['Surface']; $row.Padding = Th '12,10,12,10'; $row.Margin = Th '0,0,0,8'
+            $row = New-Object Windows.Controls.Border; $row.CornerRadius = [Windows.CornerRadius]::new(14); $row.Background = $win.Resources['Surface']; $row.Padding = Th '12,10,10,10'; $row.Margin = Th '0,0,0,8'
             $rg = New-Object Windows.Controls.Grid
             [void]$rg.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = '*' }))
             [void]$rg.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = 240 }))
+            [void]$rg.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = 34 }))
 
-            $lblWrap = New-Object Windows.Controls.StackPanel; $lblWrap.VerticalAlignment = 'Center'; $lblWrap.Margin = Th '0,0,10,0'
-            $l1 = New-Object Windows.Controls.TextBlock; $l1.Text = "$($it.def.text)"; $l1.FontSize = 13; $l1.FontWeight = 'SemiBold'; $l1.Foreground = $win.Resources['OnSurface']; $l1.TextWrapping = 'Wrap'
-            $l2 = New-Object Windows.Controls.TextBlock; $l2.Text = "$($it.name) · $($it.def.type)"; $l2.FontSize = 10.5; $l2.Foreground = $win.Resources['OnSurfaceVar']
+            $lblWrap = New-Object Windows.Controls.StackPanel; $lblWrap.VerticalAlignment = 'Center'; $lblWrap.Margin = Th '0,0,12,0'
+            $l1 = New-Object Windows.Controls.TextBlock; $l1.Text = "$($it.label)"; $l1.FontSize = 13; $l1.FontWeight = 'SemiBold'; $l1.Foreground = $win.Resources['OnSurface']; $l1.TextWrapping = 'Wrap'
+            $l2 = New-Object Windows.Controls.TextBlock; $l2.Text = "$($it.desc)"; $l2.FontSize = 11; $l2.Foreground = $win.Resources['OnSurfaceVar']; $l2.TextWrapping = 'Wrap'; $l2.Margin = Th '0,2,0,0'
             [void]$lblWrap.Children.Add($l1); [void]$lblWrap.Children.Add($l2)
             [Windows.Controls.Grid]::SetColumn($lblWrap, 0); [void]$rg.Children.Add($lblWrap)
 
@@ -3293,13 +3342,13 @@ function Show-PulseLyricsAllSettingsDialog {
             switch ($tp) {
                 'bool' {
                     $cb = New-Object Windows.Controls.CheckBox; $cb.IsChecked = [bool]$it.val; $cb.HorizontalAlignment = 'Right'; $cb.VerticalAlignment = 'Center'
-                    $cb.Content = if ([bool]$it.val) { 'Ativado' } else { 'Desativado' }; $cb.Foreground = $win.Resources['OnSurface']
+                    $cb.Content = if ([bool]$it.val) { 'Ativado' } else { 'Desativado' }; $cb.Foreground = $win.Resources['OnSurface']; $cb.FontWeight = 'Medium'
                     $cb.Tag = $it
                     $cb.Add_Click({
                         $item = $this.Tag; $nv = [bool]$this.IsChecked
                         $item.val = $nv; $this.Content = if ($nv) { 'Ativado' } else { 'Desativado' }
                         [void](Send-KineticLiveConfig @{ $item.name = $nv })
-                        $script:pulseEd.lblSt.Text = "Aplicado: $($item.def.text) = $nv"
+                        $script:pulseEd.lblSt.Text = "Aplicado: $($item.label) → $(if ($nv) { 'Ativado' } else { 'Desativado' })"
                     })
                     [Windows.Controls.Grid]::SetColumn($cb, 1); [void]$rg.Children.Add($cb)
                 }
@@ -3321,7 +3370,7 @@ function Show-PulseLyricsAllSettingsDialog {
                         if ($si) {
                             $nv = "$($si.Tag)"; $item.val = $nv
                             [void](Send-KineticLiveConfig @{ $item.name = $nv })
-                            $script:pulseEd.lblSt.Text = "Aplicado: $($item.def.text) = $($si.Content)"
+                            $script:pulseEd.lblSt.Text = "Aplicado: $($item.label) → $($si.Content)"
                         }
                     })
                     [Windows.Controls.Grid]::SetColumn($cmb, 1); [void]$rg.Children.Add($cmb)
@@ -3329,39 +3378,59 @@ function Show-PulseLyricsAllSettingsDialog {
                 'slider' {
                     $sp = New-Object Windows.Controls.Grid; $sp.VerticalAlignment = 'Center'
                     [void]$sp.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = '*' }))
-                    [void]$sp.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = 48 }))
+                    [void]$sp.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = 62 }))
                     $sl = New-Object Windows.Controls.Slider; $sl.Minimum = [double]$it.def.min; $sl.Maximum = [double]$it.def.max; $sl.Value = [double]$it.val; $sl.VerticalAlignment = 'Center'
                     $step = if ($it.def.step) { [double]$it.def.step } elseif (([double]$it.def.max - [double]$it.def.min) -le 5) { 0.05 } else { 1.0 }
                     $sl.TickFrequency = $step; $sl.IsSnapToTickEnabled = $true
-                    $vl = New-Object Windows.Controls.TextBlock; $vl.Text = "$([math]::Round([double]$it.val,2))"; $vl.HorizontalAlignment = 'Right'; $vl.VerticalAlignment = 'Center'; $vl.Foreground = $win.Resources['Primary']; $vl.FontSize = 12
+                    $vl = New-Object Windows.Controls.TextBlock; $vl.Text = "$([math]::Round([double]$it.val,2))$($it.unit)"; $vl.HorizontalAlignment = 'Right'; $vl.VerticalAlignment = 'Center'; $vl.Foreground = $win.Resources['Primary']; $vl.FontSize = 12; $vl.FontWeight = 'SemiBold'
                     $sl.Tag = @{ item = $it; lbl = $vl }
                     $sl.Add_ValueChanged({
                         $info = $this.Tag; $nv = [math]::Round([double]$this.Value, 2)
-                        $info.lbl.Text = "$nv"
+                        $info.lbl.Text = "$nv$($info.item.unit)"
                     })
                     $sl.Add_PreviewMouseLeftButtonUp({
                         $info = $this.Tag; $item = $info.item; $nv = [math]::Round([double]$this.Value, 2)
                         $item.val = $nv
                         [void](Send-KineticLiveConfig @{ $item.name = $nv })
-                        $script:pulseEd.lblSt.Text = "Aplicado: $($item.def.text) = $nv"
+                        $script:pulseEd.lblSt.Text = "Aplicado: $($item.label) → $nv$($item.unit)"
                     })
                     [Windows.Controls.Grid]::SetColumn($sl, 0); [void]$sp.Children.Add($sl)
                     [Windows.Controls.Grid]::SetColumn($vl, 1); [void]$sp.Children.Add($vl)
                     [Windows.Controls.Grid]::SetColumn($sp, 1); [void]$rg.Children.Add($sp)
+                }
+                'color' {
+                    $cp = New-Object Windows.Controls.StackPanel; $cp.Orientation = 'Horizontal'; $cp.HorizontalAlignment = 'Right'; $cp.VerticalAlignment = 'Center'
+                    $sw = New-Object Windows.Controls.Border; $sw.Width = 28; $sw.Height = 28; $sw.CornerRadius = [Windows.CornerRadius]::new(8); $sw.BorderBrush = $win.Resources['Outline']; $sw.BorderThickness = Th '1'; $sw.Margin = Th '0,0,8,0'
+                    $sw.Background = Convert-WeColorToBrush "$($it.val)"
+                    $bc = New-Object Windows.Controls.Button; $bc.Content = 'Escolher Cor'; $bc.Style = $dlg.Resources['PillTonal']; $bc.Padding = Th '12,5,12,5'; $bc.Tag = @{ item = $it; sw = $sw }
+                    $bc.Add_Click({
+                        $info = $this.Tag; $item = $info.item
+                        $cd = New-Object System.Windows.Forms.ColorDialog; $cd.FullOpen = $true
+                        if ($cd.ShowDialog() -eq 'OK') {
+                            $c = $cd.Color; $inv = [Globalization.CultureInfo]::InvariantCulture
+                            $weStr = "$([math]::Round($c.R/255.0,3).ToString($inv)) $([math]::Round($c.G/255.0,3).ToString($inv)) $([math]::Round($c.B/255.0,3).ToString($inv))"
+                            $item.val = $weStr
+                            $info.sw.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb($c.R, $c.G, $c.B))
+                            [void](Send-KineticLiveConfig @{ $item.name = $weStr })
+                            $script:pulseEd.lblSt.Text = "Cor aplicada: $($item.label)"
+                        }
+                    })
+                    [void]$cp.Children.Add($sw); [void]$cp.Children.Add($bc)
+                    [Windows.Controls.Grid]::SetColumn($cp, 1); [void]$rg.Children.Add($cp)
                 }
                 'file' {
                     $fp = New-Object Windows.Controls.Grid; $fp.VerticalAlignment = 'Center'
                     [void]$fp.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = '*' }))
                     [void]$fp.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = 'Auto' }))
                     $tb = New-Object Windows.Controls.TextBox; $tb.Text = "$($it.val)"; $tb.Height = 28; $tb.VerticalContentAlignment = 'Center'; $tb.Background = $win.Resources['SurfaceHigh']; $tb.Foreground = $win.Resources['OnSurface']; $tb.BorderBrush = $win.Resources['Outline']
-                    $bt = New-Object Windows.Controls.Button; $bt.Content = '…'; $bt.Padding = Th '10,2,10,2'; $bt.Margin = Th '6,0,0,0'; $bt.Style = $win.Resources['PillTonal']; $bt.Tag = @{ item = $it; tb = $tb }
+                    $bt = New-Object Windows.Controls.Button; $bt.Content = 'Procurar'; $bt.Padding = Th '10,4,10,4'; $bt.Margin = Th '6,0,0,0'; $bt.Style = $dlg.Resources['PillTonal']; $bt.Tag = @{ item = $it; tb = $tb }
                     $bt.Add_Click({
                         $info = $this.Tag; $item = $info.item
                         $ofd = New-Object System.Windows.Forms.OpenFileDialog; $ofd.Filter = 'Imagens/Vídeos|*.png;*.jpg;*.jpeg;*.webp;*.gif;*.mp4;*.webm|Todos|*.*'
                         if ($ofd.ShowDialog() -eq 'OK') {
                             $info.tb.Text = $ofd.FileName; $item.val = $ofd.FileName
                             [void](Send-KineticLiveConfig @{ $item.name = $ofd.FileName })
-                            $script:pulseEd.lblSt.Text = "Aplicado: $($item.def.text)"
+                            $script:pulseEd.lblSt.Text = "Aplicado: $($item.label)"
                         }
                     })
                     [Windows.Controls.Grid]::SetColumn($tb, 0); [void]$fp.Children.Add($tb)
@@ -3373,18 +3442,34 @@ function Show-PulseLyricsAllSettingsDialog {
                     [void]$tpG.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = '*' }))
                     [void]$tpG.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = 'Auto' }))
                     $tb = New-Object Windows.Controls.TextBox; $tb.Text = "$($it.val)"; $tb.Height = 28; $tb.VerticalContentAlignment = 'Center'; $tb.Background = $win.Resources['SurfaceHigh']; $tb.Foreground = $win.Resources['OnSurface']; $tb.BorderBrush = $win.Resources['Outline']
-                    $bt = New-Object Windows.Controls.Button; $bt.Content = 'OK'; $bt.Padding = Th '10,2,10,2'; $bt.Margin = Th '6,0,0,0'; $bt.Style = $win.Resources['PillTonal']; $bt.Tag = @{ item = $it; tb = $tb }
+                    $bt = New-Object Windows.Controls.Button; $bt.Content = 'OK'; $bt.Padding = Th '10,4,10,4'; $bt.Margin = Th '6,0,0,0'; $bt.Style = $dlg.Resources['PillTonal']; $bt.Tag = @{ item = $it; tb = $tb }
                     $bt.Add_Click({
                         $info = $this.Tag; $item = $info.item; $nv = $info.tb.Text
                         $item.val = $nv
                         [void](Send-KineticLiveConfig @{ $item.name = $nv })
-                        $script:pulseEd.lblSt.Text = "Aplicado: $($item.def.text) = $nv"
+                        $script:pulseEd.lblSt.Text = "Aplicado: $($item.label)"
                     })
                     [Windows.Controls.Grid]::SetColumn($tb, 0); [void]$tpG.Children.Add($tb)
                     [Windows.Controls.Grid]::SetColumn($bt, 1); [void]$tpG.Children.Add($bt)
                     [Windows.Controls.Grid]::SetColumn($tpG, 1); [void]$rg.Children.Add($tpG)
                 }
             }
+
+            # Botão ↺ Restaurar padrão deste ajuste fino
+            $bRst = New-Object Windows.Controls.Border; $bRst.Width = 26; $bRst.Height = 26; $bRst.CornerRadius = [Windows.CornerRadius]::new(13); $bRst.HorizontalAlignment = 'Right'; $bRst.VerticalAlignment = 'Center'; $bRst.Cursor = $hand; $bRst.Background = [Windows.Media.Brushes]::Transparent; $bRst.ToolTip = "Restaurar padrão ($($it.defVal))"; $bRst.Tag = $it
+            $bRstTxt = New-Object Windows.Controls.TextBlock; $bRstTxt.Text = '↺'; $bRstTxt.FontSize = 13; $bRstTxt.Foreground = $win.Resources['OnSurfaceVar']; $bRstTxt.HorizontalAlignment = 'Center'; $bRstTxt.VerticalAlignment = 'Center'
+            $bRst.Child = $bRstTxt
+            $bRst.Add_MouseEnter({ $this.Background = $win.Resources['SurfaceHigh'] })
+            $bRst.Add_MouseLeave({ $this.Background = [Windows.Media.Brushes]::Transparent })
+            $bRst.Add_MouseLeftButtonDown({
+                param($s,$e); $e.Handled = $true
+                $item = $s.Tag; $item.val = $item.defVal
+                [void](Send-KineticLiveConfig @{ $item.name = $item.defVal })
+                $script:pulseEd.lblSt.Text = "Restaurado padrão: $($item.label)"
+                Render-PulseEdSection $script:pulseEd.activeIdx $script:pulseEd.tbSearch.Text
+            })
+            [Windows.Controls.Grid]::SetColumn($bRst, 2); [void]$rg.Children.Add($bRst)
+
             $row.Child = $rg
             [void]$rp.Children.Add($row)
         }
