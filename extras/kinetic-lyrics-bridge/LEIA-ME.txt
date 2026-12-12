@@ -1,0 +1,17 @@
+PulseLyrics Bridge (YouTube Music → Wallpaper Engine / Lumina Studio)
+====================================================================
+
+1. A Bridge (`KineticLyricsBridge.exe`) escuta estritamente em loopback local
+   (`127.0.0.1`, sem acesso externo à rede) para enviar metadados de música e
+   letras sincronizadas para o wallpaper PulseLyrics.
+
+2. Para instalar a extensão do navegador de forma guiada e automática, abra o
+   Lumina Studio → aba Atualizações → "Tutorial & Instalar".
+
+Pasta da extensão:
+  C:\ProgramData\MonetIconPack\extras\kinetic-lyrics-bridge\extension\
+
+Executável da Bridge:
+  C:\ProgramData\MonetIconPack\extras\kinetic-lyrics-bridge\KineticLyricsBridge.exe
+
+Criado por: lzteamproject

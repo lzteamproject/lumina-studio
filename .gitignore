@@ -1,0 +1,9 @@
+# Build outputs & logs
+dist/
+*.log
+*.tmp
+cache/
+backups/
+Thumbs.db
+desktop.ini
+.DS_Store

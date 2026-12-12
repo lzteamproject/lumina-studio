@@ -1,0 +1,2045 @@
+{
+	"contentrating" : "Everyone",
+	"description" : "Kinetic Lyrics modificado com suporte completo a YouTube Music + Better Lyrics (TTML palavra-por-palavra, API oficial Better Lyrics, Unison por videoId, YouTube Captions, LRCLIB, NetEase, Kugou) e ponte em tempo real para sincronia exata em milissegundos.",
+	"file" : "index.html",
+	"general" : 
+	{
+		"properties" : 
+		{
+			"accent" : 
+			{
+				"condition" : "autoaccent.value == false",
+				"index" : 15,
+				"order" : 115,
+				"text" : "Accent colour (when auto is off)",
+				"type" : "color",
+				"value" : "1 0.3 0.43"
+			},
+			"autoaccent" : 
+			{
+				"index" : 14,
+				"order" : 114,
+				"text" : "Accent from album art",
+				"type" : "bool",
+				"value" : true
+			},
+			"autosync" : 
+			{
+				"index" : 20,
+				"order" : 120,
+				"text" : "Auto-sync to vocals (experimental)",
+				"type" : "bool",
+				"value" : false
+			},
+			"bgcolor" : 
+			{
+				"condition" : "bgmode.value == 'color'",
+				"index" : 12,
+				"order" : 112,
+				"text" : "Background colour (for \"Custom colour\")",
+				"type" : "color",
+				"value" : "0.06 0.06 0.08"
+			},
+			"bgmode" : 
+			{
+				"index" : 11,
+				"options" : 
+				[
+					{
+						"label" : "Album art (blurred)",
+						"value" : "art"
+					},
+					{
+						"label" : "Album colour gradient",
+						"value" : "gradient"
+					},
+					{
+						"label" : "Solid black",
+						"value" : "solid"
+					},
+					{
+						"label" : "Custom colour",
+						"value" : "color"
+					},
+					{
+						"label" : "Animated — flowing colours",
+						"value" : "anim"
+					},
+					{
+						"label" : "Animated — drifting album art",
+						"value" : "drift"
+					},
+					{
+						"label" : "Custom background image",
+						"value" : "image"
+					}
+				],
+				"order" : 111,
+				"text" : "Background",
+				"type" : "combo",
+				"value" : "art"
+			},
+			"bgfile" : 
+			{
+				"condition" : "bgmode.value == 'image'",
+				"fileType" : "image",
+				"index" : 55,
+				"order" : 172,
+				"text" : "Custom background image file",
+				"type" : "file",
+				"value" : ""
+			},
+			"camamount" : 
+			{
+				"fraction" : false,
+				"index" : 9,
+				"max" : 100,
+				"min" : 0,
+				"order" : 109,
+				"text" : "Camera amount (how often it moves)",
+				"type" : "slider",
+				"value" : 50
+			},
+			"camera" : 
+			{
+				"index" : 8,
+				"options" : 
+				[
+					{
+						"label" : "Auto — Follow, with the odd verse as a Stream",
+						"value" : "auto"
+					},
+					{
+						"label" : "Follow — camera travels a canvas of lines (and sometimes dives through a letter)",
+						"value" : "follow"
+					},
+					{
+						"label" : "Stream — lyrics run as one continuous path (sideways, down, wave, flywheel…)",
+						"value" : "stream"
+					},
+					{
+						"label" : "Edit moves — whips, spins, punch-ins per line",
+						"value" : "tiktok"
+					},
+					{
+						"label" : "Edit moves (subtle)",
+						"value" : "subtle"
+					},
+					{
+						"label" : "Off",
+						"value" : "off"
+					}
+				],
+				"order" : 108,
+				"text" : "Camera",
+				"type" : "combo",
+				"value" : "auto"
+			},
+			"carry" : 
+			{
+				"index" : 6,
+				"order" : 106,
+				"text" : "Shared words travel between lines",
+				"type" : "bool",
+				"value" : true
+			},
+			"chaos" : 
+			{
+				"fraction" : false,
+				"index" : 4,
+				"max" : 100,
+				"min" : 0,
+				"order" : 104,
+				"text" : "Chaos (share of wild layouts)",
+				"type" : "slider",
+				"value" : 35
+			},
+			"choreo" : 
+			{
+				"index" : 5,
+				"order" : 105,
+				"text" : "Song choreography (verse / chorus / bridge)",
+				"type" : "bool",
+				"value" : true
+			},
+			"clock24" : 
+			{
+				"condition" : "idleclock.value == true",
+				"index" : 31,
+				"order" : 131,
+				"text" : "24-hour clock",
+				"type" : "bool",
+				"value" : true
+			},
+			"clocksize" : 
+			{
+				"condition" : "idleclock.value == true",
+				"fraction" : false,
+				"index" : 32,
+				"max" : 160,
+				"min" : 30,
+				"order" : 132,
+				"precision" : 0,
+				"step" : 5,
+				"text" : "Clock size (%)",
+				"type" : "slider",
+				"value" : 100
+			},
+			"dim" : 
+			{
+				"fraction" : false,
+				"index" : 13,
+				"max" : 95,
+				"min" : 0,
+				"order" : 113,
+				"text" : "Background dim",
+				"type" : "slider",
+				"value" : 55
+			},
+			"flashes" : 
+			{
+				"index" : 23,
+				"order" : 123,
+				"text" : "Light bursts + swells",
+				"type" : "bool",
+				"value" : true
+			},
+			"g_audio" : 
+			{
+				"index" : 21,
+				"order" : 121,
+				"text" : "Music reaction + mood",
+				"type" : "group"
+			},
+			"g_camera" : 
+			{
+				"index" : 7,
+				"order" : 107,
+				"text" : "Camera",
+				"type" : "group"
+			},
+			"g_colour" : 
+			{
+				"index" : 10,
+				"order" : 110,
+				"text" : "Background + colours",
+				"type" : "group"
+			},
+			"g_info" : 
+			{
+				"index" : 26,
+				"order" : 126,
+				"text" : "Song info + idle clock",
+				"type" : "group"
+			},
+			"g_lyrics" : 
+			{
+				"index" : 17,
+				"order" : 117,
+				"text" : "Lyrics + sync",
+				"type" : "group"
+			},
+			"g_perf" : 
+			{
+				"index" : 39,
+				"order" : 176,
+				"text" : "Performance",
+				"type" : "group"
+			},
+			"g_screens" : 
+			{
+				"index" : 34,
+				"order" : 134,
+				"text" : "Screens",
+				"type" : "group"
+			},
+			"g_style" : 
+			{
+				"index" : 0,
+				"order" : 100,
+				"text" : "Style",
+				"type" : "group"
+			},
+			"hudlift" : 
+			{
+				"condition" : "showinfo.value == true",
+				"fraction" : false,
+				"index" : 28,
+				"max" : 20,
+				"min" : 0,
+				"order" : 128,
+				"precision" : 0,
+				"step" : 1,
+				"text" : "Raise song info (e.g. above the taskbar)",
+				"type" : "slider",
+				"value" : 0
+			},
+			"idleclock" : 
+			{
+				"index" : 30,
+				"order" : 130,
+				"text" : "Show clock when nothing is playing",
+				"type" : "bool",
+				"value" : true
+			},
+			"infosize" : 
+			{
+				"condition" : "showinfo.value == true",
+				"fraction" : false,
+				"index" : 29,
+				"max" : 250,
+				"min" : 60,
+				"order" : 129,
+				"precision" : 0,
+				"step" : 5,
+				"text" : "Song info + controls size (%)",
+				"type" : "slider",
+				"value" : 100
+			},
+			"invert" : 
+			{
+				"index" : 16,
+				"order" : 116,
+				"text" : "Invert colours (transparent displays, Lucid Panel)",
+				"type" : "bool",
+				"value" : false
+			},
+			"lastfmkey" : 
+			{
+				"condition" : "moodon.value == true",
+				"index" : 25,
+				"order" : 125,
+				"text" : "Last.fm API key (optional, mood tags)",
+				"type" : "textinput",
+				"value" : ""
+			},
+			"layout" : 
+			{
+				"index" : 2,
+				"options" : 
+				[
+					{
+						"label" : "Auto — chosen by the line (same line, same look)",
+						"value" : "auto"
+					},
+					{
+						"label" : "Flow — big words big, little words small",
+						"value" : "flow"
+					},
+					{
+						"label" : "Stack — justified block",
+						"value" : "stack"
+					},
+					{
+						"label" : "Hero — one giant word",
+						"value" : "hero"
+					},
+					{
+						"label" : "Staircase — steps down",
+						"value" : "stair"
+					},
+					{
+						"label" : "Column — words stretched to one width",
+						"value" : "column"
+					},
+					{
+						"label" : "Split — top-left / bottom-right",
+						"value" : "split"
+					},
+					{
+						"label" : "Grid — tidy reading-order grid",
+						"value" : "grid"
+					},
+					{
+						"label" : "Diagonal — tilted with echoes",
+						"value" : "diag"
+					},
+					{
+						"label" : "Centered — one clean line",
+						"value" : "center"
+					},
+					{
+						"label" : "Zigzag — horizontal / vertical alternating",
+						"value" : "zigzag"
+					},
+					{
+						"label" : "Cross — longest word runs down the middle",
+						"value" : "cross"
+					},
+					{
+						"label" : "Frame — big word framed by the rest",
+						"value" : "frame"
+					},
+					{
+						"label" : "Tower — giant vertical word beside a stack",
+						"value" : "tower"
+					},
+					{
+						"label" : "Chaos — mixed angles, tidy",
+						"value" : "chaos"
+					},
+					{
+						"label" : "Arc — the line bends along a curve",
+						"value" : "arc"
+					},
+					{
+						"label" : "Pyramid — narrow tip widening into a base",
+						"value" : "pyramid"
+					},
+					{
+						"label" : "Big initial — giant first letter beside the line",
+						"value" : "initial"
+					},
+					{
+						"label" : "Caps — magazine-cover rows, mixed faces",
+						"value" : "caps"
+					},
+					{
+						"label" : "Climb — words step down the screen, growing as they go",
+						"value" : "climb"
+					},
+					{
+						"label" : "Wave — one row riding a gentle wave",
+						"value" : "wave"
+					},
+					{
+						"label" : "Sandwich — first and last word huge, the rest small between",
+						"value" : "sandwich"
+					},
+					{
+						"label" : "Billboard — key word huge and faint behind the line",
+						"value" : "billboard"
+					},
+					{
+						"label" : "Spiral — the line winds inward",
+						"value" : "spiral"
+					},
+					{
+						"label" : "Corner — along the top, then down the right edge",
+						"value" : "corner"
+					},
+					{
+						"label" : "Echo — the line three times, growing",
+						"value" : "echo"
+					},
+					{
+						"label" : "Mirror — the line with a faded reflection",
+						"value" : "mirror"
+					},
+					{
+						"label" : "Quote — serif text framed by giant quote marks",
+						"value" : "quote"
+					},
+					{
+						"label" : "Typewriter — spaced mono text with a cursor",
+						"value" : "typewriter"
+					},
+					{
+						"label" : "Headline — small kicker, giant key word, small subline",
+						"value" : "headline"
+					},
+					{
+						"label" : "Pillars — two vertical columns",
+						"value" : "pillars"
+					},
+					{
+						"label" : "Banners — words hanging like flags",
+						"value" : "banners"
+					},
+					{
+						"label" : "Fan — words radiating like rays",
+						"value" : "fan"
+					},
+					{
+						"label" : "Ransom — every word a different face, size and tilt",
+						"value" : "ransom"
+					},
+					{
+						"label" : "Tilt — stacked rows leaning left and right",
+						"value" : "tilt"
+					},
+					{
+						"label" : "Bookends — first and last word upright at the edges",
+						"value" : "bookends"
+					},
+					{
+						"label" : "Diamond — rows widen then narrow",
+						"value" : "diamond"
+					},
+					{
+						"label" : "Ring — first word centred, the rest around it",
+						"value" : "ring"
+					},
+					{
+						"label" : "Classic random (old behaviour)",
+						"value" : "classic"
+					}
+				],
+				"order" : 102,
+				"text" : "Word layout",
+				"type" : "combo",
+				"value" : "auto"
+			},
+			"layoutmode" : 
+			{
+				"index" : 35,
+				"options" : 
+				[
+					{
+						"label" : "One scene across my screens",
+						"value" : "multi"
+					},
+					{
+						"label" : "Single screen",
+						"value" : "single"
+					}
+				],
+				"order" : 135,
+				"text" : "Screen layout",
+				"type" : "combo",
+				"value" : "multi"
+			},
+			"lowpower" : 
+			{
+				"index" : 40,
+				"order" : 177,
+				"text" : "Low-power mode (laptops)",
+				"type" : "bool",
+				"value" : false
+			},
+			"perfprofile" : 
+			{
+				"index" : 102,
+				"options" : 
+				[
+					{
+						"label" : "Balanced — Best Quality & Low CPU/GPU (Recommended)",
+						"value" : "balanced"
+					},
+					{
+						"label" : "🎬 Recording / Showcase Ultra — Full Res FX, Native Hz & Max Glow",
+						"value" : "recording"
+					},
+					{
+						"label" : "Ultra-Light — Minimal CPU/GPU (Gaming / Battery)",
+						"value" : "ultralight"
+					}
+				],
+				"order" : 99,
+				"text" : "Quality / Performance profile",
+				"type" : "combo",
+				"value" : "balanced"
+			},
+			"fpscap" : 
+			{
+				"index" : 75,
+				"options" : 
+				[
+					{
+						"label" : "60 FPS (Recommended — Smooth & Low CPU/GPU)",
+						"value" : "60"
+					},
+					{
+						"label" : "Native VSync (Monitor Hz — Highest GPU use)",
+						"value" : "0"
+					},
+					{
+						"label" : "45 FPS (Balanced)",
+						"value" : "45"
+					},
+					{
+						"label" : "30 FPS (Battery / Ultra-Low CPU)",
+						"value" : "30"
+					}
+				],
+				"order" : 178,
+				"text" : "FPS / Frame Pacing",
+				"type" : "combo",
+				"value" : "60"
+			},
+			"monitors" : 
+			{
+				"condition" : "layoutmode.value == 'multi'",
+				"index" : 37,
+				"order" : 137,
+				"text" : "Screens (WxH@X,Y — :main for the main one, :off to skip)",
+				"type" : "textinput",
+				"value" : ""
+			},
+			"moodon" : 
+			{
+				"index" : 24,
+				"order" : 124,
+				"text" : "Mood-driven style (tempo, tags, energy)",
+				"type" : "bool",
+				"value" : true
+			},
+			"offset" : 
+			{
+				"fraction" : false,
+				"index" : 19,
+				"max" : 1500,
+				"min" : -1500,
+				"order" : 119,
+				"text" : "Global lyrics offset (ms, + = earlier)",
+				"type" : "slider",
+				"value" : 0
+			},
+			"pausemode" : 
+			{
+				"index" : 33,
+				"options" : 
+				[
+					{
+						"label" : "Show the clock",
+						"value" : "clock"
+					},
+					{
+						"label" : "Keep the lyrics, dimmed",
+						"value" : "dim"
+					}
+				],
+				"order" : 133,
+				"text" : "When the music is paused",
+				"type" : "combo",
+				"value" : "clock"
+			},
+			"preset" : 
+			{
+				"index" : 1,
+				"options" : 
+				[
+					{
+						"label" : "Custom (use the settings below)",
+						"value" : "custom"
+					},
+					{
+						"label" : "Minimal",
+						"value" : "minimal"
+					},
+					{
+						"label" : "Calm",
+						"value" : "calm"
+					},
+					{
+						"label" : "Balanced",
+						"value" : "balanced"
+					},
+					{
+						"label" : "Hype",
+						"value" : "hype"
+					},
+					{
+						"label" : "Cyberpunk (Orbitron + HUD + Glitch RGB)",
+						"value" : "cyberpunk"
+					},
+					{
+						"label" : "AMV / Hyper Edit (Pump + Sparks + Whip Shake)",
+						"value" : "amv"
+					},
+					{
+						"label" : "Idleglance AMV (Bloom + Splash Flash + Rain + Curved Lens)",
+						"value" : "idleglance"
+					},
+					{
+						"label" : "Synthwave 80s (Retro + Lasers + Warp Stars)",
+						"value" : "synthwave"
+					},
+					{
+						"label" : "Anime Sakura (Anime Fonts + Sakura Petals + Aurora)",
+						"value" : "sakura"
+					},
+					{
+						"label" : "Pastel Dream (Soft Gradients + Lavender + Bokeh)",
+						"value" : "pastel"
+					},
+					{
+						"label" : "🎬 Recording / Showcase Ultra (Max Quality + Native Hz + Full Res FX)",
+						"value" : "recording"
+					},
+					{
+						"label" : "Chaos",
+						"value" : "chaos"
+					}
+				],
+				"order" : 101,
+				"text" : "Style preset",
+				"type" : "combo",
+				"value" : "custom"
+			},
+			"provider" : 
+			{
+				"index" : 18,
+				"options" : 
+				[
+					{
+						"label" : "Auto — best match (Better Lyrics + all)",
+						"value" : "auto"
+					},
+					{
+						"label" : "Better Lyrics API (TTML word-synced)",
+						"value" : "betterlyrics"
+					},
+					{
+						"label" : "Unison (Better Lyrics community, YTM videoId)",
+						"value" : "unison"
+					},
+					{
+						"label" : "YouTube Captions (via YTM bridge)",
+						"value" : "ytcaptions"
+					},
+					{
+						"label" : "LRCLIB",
+						"value" : "lrclib"
+					},
+					{
+						"label" : "NetEase",
+						"value" : "netease"
+					},
+					{
+						"label" : "Kugou",
+						"value" : "kugou"
+					}
+				],
+				"order" : 118,
+				"text" : "Lyrics source",
+				"type" : "combo",
+				"value" : "auto"
+			},
+			"reactivity" : 
+			{
+				"fraction" : false,
+				"index" : 22,
+				"max" : 100,
+				"min" : 0,
+				"order" : 122,
+				"text" : "Beat reactivity",
+				"type" : "slider",
+				"value" : 60
+			},
+			"role" : 
+			{
+				"condition" : "layoutmode.value == 'single'",
+				"index" : 36,
+				"options" : 
+				[
+					{
+						"label" : "Main — kinetic compositions",
+						"value" : "main"
+					},
+					{
+						"label" : "Portrait — vertical lyric feed",
+						"value" : "feed"
+					},
+					{
+						"label" : "Side — now playing + next line",
+						"value" : "side"
+					}
+				],
+				"order" : 136,
+				"text" : "Single screen role",
+				"type" : "combo",
+				"value" : "main"
+			},
+			"schemecolor" : 
+			{
+				"order" : 0,
+				"text" : "ui_browse_properties_scheme_color",
+				"type" : "color",
+				"value" : "0 0 0"
+			},
+			"showinfo" : 
+			{
+				"index" : 27,
+				"order" : 127,
+				"text" : "Show song info",
+				"type" : "bool",
+				"value" : true
+			},
+			"showscreens" : 
+			{
+				"index" : 38,
+				"order" : 138,
+				"text" : "Show screen outlines + diagnostics",
+				"type" : "bool",
+				"value" : false
+			},
+			"transition" : 
+			{
+				"index" : 3,
+				"options" : 
+				[
+					{
+						"label" : "Mixed — rotate through all",
+						"value" : "mixed"
+					},
+					{
+						"label" : "Energetic mix",
+						"value" : "energetic"
+					},
+					{
+						"label" : "Smooth mix",
+						"value" : "smooth"
+					},
+					{
+						"label" : "Letters mix — letter-by-letter only",
+						"value" : "letters"
+					},
+					{
+						"label" : "Cyber mix — chromatic, neon flicker, slash, typeburst",
+						"value" : "cyber"
+					},
+					{
+						"label" : "Cinematic mix — blur, curtain, 3D elastic, shatter",
+						"value" : "cinematic"
+					},
+					{
+						"label" : "Idleglance mix — splash bloom, chromatic, slash, neon",
+						"value" : "idleglance"
+					},
+					{
+						"label" : "Collide — words smash together and burst into place",
+						"value" : "collide"
+					},
+					{
+						"label" : "Gravity — old words fall away, new ones land",
+						"value" : "gravity"
+					},
+					{
+						"label" : "Slam — fly in from the sides",
+						"value" : "slam"
+					},
+					{
+						"label" : "Drop — fall in with a bounce",
+						"value" : "drop"
+					},
+					{
+						"label" : "Zoom — punch in from huge",
+						"value" : "zoom"
+					},
+					{
+						"label" : "Spin — whirl into place",
+						"value" : "spin"
+					},
+					{
+						"label" : "Pop — springy scale-up",
+						"value" : "pop"
+					},
+					{
+						"label" : "Wipe — reveal left to right",
+						"value" : "wipe"
+					},
+					{
+						"label" : "Rise — slide up from a mask",
+						"value" : "rise"
+					},
+					{
+						"label" : "Fade — soft and slow",
+						"value" : "fade"
+					},
+					{
+						"label" : "Flip — tips forward like a flap",
+						"value" : "flip"
+					},
+					{
+						"label" : "Swing — opens like a door",
+						"value" : "swing"
+					},
+					{
+						"label" : "Stretch — whips in squashed wide",
+						"value" : "stretch"
+					},
+					{
+						"label" : "Squash — pops up from flat",
+						"value" : "squash"
+					},
+					{
+						"label" : "Rubber — elastic wobble",
+						"value" : "rubber"
+					},
+					{
+						"label" : "Skew — slides in leaning hard",
+						"value" : "skew"
+					},
+					{
+						"label" : "Fly — each word from a different direction",
+						"value" : "fly"
+					},
+					{
+						"label" : "Orbit — swings in around the centre",
+						"value" : "orbit"
+					},
+					{
+						"label" : "Split — opens from the centre",
+						"value" : "split"
+					},
+					{
+						"label" : "Iris — circular reveal",
+						"value" : "iris"
+					},
+					{
+						"label" : "Cascade — letters drop in one by one",
+						"value" : "cascade"
+					},
+					{
+						"label" : "Wave — letters ripple up",
+						"value" : "wave"
+					},
+					{
+						"label" : "Chromatic — RGB split impact burst",
+						"value" : "chromatic"
+					},
+					{
+						"label" : "Blur Focus — snaps from deep blur to sharp",
+						"value" : "blur"
+					},
+					{
+						"label" : "Curtain — vertical center reveal",
+						"value" : "curtain"
+					},
+					{
+						"label" : "Diagonal Slash — angled wipe cut",
+						"value" : "diagwipe"
+					},
+					{
+						"label" : "3D Elastic — springy dual-axis 3D flip",
+						"value" : "elastic3d"
+					},
+					{
+						"label" : "Typeburst — kinetic glitchy letter pop",
+						"value" : "typeburst"
+					},
+					{
+						"label" : "Shatter — scattered letters assemble in place",
+						"value" : "shatter"
+					},
+					{
+						"label" : "Neon Flicker — neon sign ignition flicker",
+						"value" : "neonflicker"
+					},
+					{
+						"label" : "Idleglance Splash — white prism bloom + RGB burst",
+						"value" : "idlesplash"
+					},
+					{
+						"label" : "Slice — angled horizontal slide reveal",
+						"value" : "slice"
+					},
+					{
+						"label" : "3D Pendulum Bounce — drops in 3D from top edge",
+						"value" : "bounce3d"
+					},
+					{
+						"label" : "Heartbeat Pulse — double rhythmic scale punch",
+						"value" : "pulsein"
+					},
+					{
+						"label" : "VHS Tracking — retro tape horizontal lock",
+						"value" : "vhs"
+					},
+					{
+						"label" : "Vortex Spiral — deep spin zoom-in",
+						"value" : "spiralin"
+					},
+					{
+						"label" : "3D Letter Flip — letter-by-letter card flip",
+						"value" : "letterflip"
+					},
+					{
+						"label" : "Cube Dissolve — letters break apart into 3D cubes",
+						"value" : "cubes"
+					},
+					{
+						"label" : "Liquid Melt — smooth blur & fluid blend transition",
+						"value" : "melt"
+					}
+				],
+				"order" : 103,
+				"text" : "Transition style",
+				"type" : "combo",
+				"value" : "mixed"
+			},
+			"g_fx" : 
+			{
+				"index" : 45,
+				"order" : 145,
+				"text" : "Fonts, styles & vectors",
+				"type" : "group"
+			},
+			"fontpack" : 
+			{
+				"index" : 46,
+				"options" : 
+				[
+					{
+						"label" : "Auto — all 19 fonts (mood-weighted)",
+						"value" : "auto"
+					},
+					{
+						"label" : "Idleglance Rounded Display (Rubik, Fredoka, Syne, Bebas)",
+						"value" : "idleglance"
+					},
+					{
+						"label" : "Anime AMV (Chakra Petch, Rubik, Syne, Marker)",
+						"value" : "anime"
+					},
+					{
+						"label" : "Synthwave / Retro 80s (Righteous, Bungee, Orbitron)",
+						"value" : "retro80s"
+					},
+					{
+						"label" : "Brutal / Phonk (Unbounded, Anton, Bungee, Impact)",
+						"value" : "brutal"
+					},
+					{
+						"label" : "Classic — original 5 fonts",
+						"value" : "classic"
+					},
+					{
+						"label" : "Cyberpunk / Sci-Fi (Orbitron, Syne, Space Mono)",
+						"value" : "cyber"
+					},
+					{
+						"label" : "Editorial / Cinema (Playfair, Cinzel, Bebas Neue)",
+						"value" : "editorial"
+					},
+					{
+						"label" : "Street / Brutalist (Anton, Permanent Marker, Syne)",
+						"value" : "street"
+					},
+					{
+						"label" : "Minimal Modern (Syne, Bahnschrift, Space Mono)",
+						"value" : "minimal"
+					}
+				],
+				"order" : 146,
+				"text" : "Font pack",
+				"type" : "combo",
+				"value" : "auto"
+			},
+			"fontmorph" : 
+			{
+				"index" : 47,
+				"options" : 
+				[
+					{
+						"label" : "Full morph (entrance font flicker + active word shift)",
+						"value" : "morph"
+					},
+					{
+						"label" : "Entrance flicker (cycle fonts on reveal)",
+						"value" : "swap"
+					},
+					{
+						"label" : "Active word shift (skew & highlight on sung word)",
+						"value" : "hot"
+					},
+					{
+						"label" : "Off",
+						"value" : "off"
+					}
+				],
+				"order" : 147,
+				"text" : "Font transitions",
+				"type" : "combo",
+				"value" : "morph"
+			},
+			"textstyle" : 
+			{
+				"index" : 48,
+				"options" : 
+				[
+					{
+						"label" : "Soft Pastel Gradient (adaptive to song colour)",
+						"value" : "pastel"
+					},
+					{
+						"label" : "Grainy Edge Blur Glow (corner halation + frosted rim)",
+						"value" : "grainbloom"
+					},
+					{
+						"label" : "Auto — gentle pastel gradient mix",
+						"value" : "auto"
+					},
+					{
+						"label" : "Pastel Sunset (cream → peach → rose)",
+						"value" : "pastel-sunset"
+					},
+					{
+						"label" : "Pastel Dream (pearl → lavender → sky)",
+						"value" : "pastel-dream"
+					},
+					{
+						"label" : "Pastel Mint (ivory → mint → soft blue)",
+						"value" : "pastel-mint"
+					},
+					{
+						"label" : "Pastel Warm Cream (ivory → champagne → peach)",
+						"value" : "pastel-warm"
+					},
+					{
+						"label" : "Luminous Gradient",
+						"value" : "gradient"
+					},
+					{
+						"label" : "Idleglance Warm Neon Bloom (glow behind character)",
+						"value" : "idle"
+					},
+					{
+						"label" : "Clean (original)",
+						"value" : "clean"
+					},
+					{
+						"label" : "Soft Neon Glow",
+						"value" : "neon"
+					},
+					{
+						"label" : "Liquid Chrome Metallic",
+						"value" : "chrome"
+					},
+					{
+						"label" : "Retro Sunset Pastel",
+						"value" : "retro"
+					},
+					{
+						"label" : "Double Neon Hollow",
+						"value" : "hollow"
+					},
+					{
+						"label" : "Duotone Block Shadow",
+						"value" : "duotone"
+					},
+					{
+						"label" : "Brutalist 3D Shadow",
+						"value" : "brutal"
+					},
+					{
+						"label" : "Soft Chromatic Split",
+						"value" : "chroma"
+					},
+					{
+						"label" : "Soft Vaporwave Split",
+						"value" : "vapor"
+					},
+					{
+						"label" : "Cyber Scan + Glow",
+						"value" : "cyber"
+					}
+				],
+				"order" : 148,
+				"text" : "Text visual style",
+				"type" : "combo",
+				"value" : "pastel"
+			},
+			"g_pal" : 
+			{
+				"index" : 94,
+				"order" : 196,
+				"text" : "Colour palette, dissolve & grainy edge glow",
+				"type" : "group"
+			},
+			"colorpal" : 
+			{
+				"index" : 93,
+				"options" : 
+				[
+					{
+						"label" : "Soft Pastel (adaptive from album art)",
+						"value" : "pastel"
+					},
+					{
+						"label" : "Pastel Sunset (peach & dusty rose)",
+						"value" : "sunset"
+					},
+					{
+						"label" : "Pastel Lavender & Mist",
+						"value" : "lavender"
+					},
+					{
+						"label" : "Pastel Sage & Mint",
+						"value" : "sage"
+					},
+					{
+						"label" : "Minimal Warm Cream",
+						"value" : "mono-cream"
+					},
+					{
+						"label" : "Vivid Neon (original high-saturation)",
+						"value" : "vivid"
+					}
+				],
+				"order" : 197,
+				"text" : "Colour palette tone",
+				"type" : "combo",
+				"value" : "pastel"
+			},
+			"dissolvefx" : 
+			{
+				"index" : 95,
+				"options" : 
+				[
+					{
+						"label" : "Cube Dissolve (letters break into tumbling 3D cubes)",
+						"value" : "cubes"
+					},
+					{
+						"label" : "Pastel Dust / Ink Mist (soft drifting evaporation)",
+						"value" : "dust"
+					},
+					{
+						"label" : "Liquid Melt (smooth fluid blur blend)",
+						"value" : "melt"
+					},
+					{
+						"label" : "Auto — rotates Cubes / Dust / Melt",
+						"value" : "auto"
+					},
+					{
+						"label" : "Off",
+						"value" : "off"
+					}
+				],
+				"order" : 198,
+				"text" : "Letter dissolve / blend effect",
+				"type" : "combo",
+				"value" : "cubes"
+			},
+			"grainamt" : 
+			{
+				"fraction" : false,
+				"index" : 96,
+				"max" : 100,
+				"min" : 0,
+				"order" : 199,
+				"precision" : 0,
+				"step" : 5,
+				"text" : "Corner blur glow + analog film grain (%)",
+				"type" : "slider",
+				"value" : 45
+			},
+			"motionblur" : 
+			{
+				"index" : 97,
+				"options" : 
+				[
+					{
+						"label" : "Cinematic Directional (Recommended)",
+						"value" : "cinematic"
+					},
+					{
+						"label" : "Subtle (Light shutter smear)",
+						"value" : "subtle"
+					},
+					{
+						"label" : "Strong (AMV / Hyper motion trail)",
+						"value" : "strong"
+					},
+					{
+						"label" : "Off",
+						"value" : "off"
+					}
+				],
+				"order" : 200,
+				"text" : "Directional Motion Blur (transitions + beat)",
+				"type" : "combo",
+				"value" : "cinematic"
+			},
+			"bassdist" : 
+			{
+				"index" : 98,
+				"options" : 
+				[
+					{
+						"label" : "Liquid Bass Wave (organic ripple on bass & kicks)",
+						"value" : "liquid"
+					},
+					{
+						"label" : "Subwoofer Slice (sharp horizontal bass glitch)",
+						"value" : "glitch"
+					},
+					{
+						"label" : "Shockwave Ripple (radial heat-haze + elastic punch)",
+						"value" : "shock"
+					},
+					{
+						"label" : "Subtle Bass Shimmer (gentle warm warp)",
+						"value" : "subtle"
+					},
+					{
+						"label" : "Off",
+						"value" : "off"
+					}
+				],
+				"order" : 201,
+				"text" : "Bass lyric distortion (grave / beat warp)",
+				"type" : "combo",
+				"value" : "liquid"
+			},
+			"bassdistamt" : 
+			{
+				"condition" : "bassdist.value != 'off'",
+				"fraction" : false,
+				"index" : 99,
+				"max" : 150,
+				"min" : 10,
+				"order" : 202,
+				"precision" : 0,
+				"step" : 5,
+				"text" : "Bass distortion intensity (%)",
+				"type" : "slider",
+				"value" : 60
+			},
+			"vecmode" : 
+			{
+				"index" : 49,
+				"options" : 
+				[
+					{
+						"label" : "Auto — switches fluidly by song section & mood",
+						"value" : "auto"
+					},
+					{
+						"label" : "Fluid Silk Ribbons (smooth Bézier audio waves)",
+						"value" : "silk"
+					},
+					{
+						"label" : "Orbital Audio Halo (liquid circular spectrum + pearls)",
+						"value" : "halo"
+					},
+					{
+						"label" : "Aurora Flow Field (sinuous streams + light beads)",
+						"value" : "flow"
+					},
+					{
+						"label" : "Liquid Topology (morphing bass contour ripples)",
+						"value" : "topo"
+					},
+					{
+						"label" : "Kinetic Prism (rotating orbital arcs + bloom)",
+						"value" : "prism"
+					},
+					{
+						"label" : "Liquid Equalizer (smooth mirrored wave horizon)",
+						"value" : "bars"
+					},
+					{
+						"label" : "Off",
+						"value" : "off"
+					}
+				],
+				"order" : 149,
+				"text" : "Fluid audio-reactive background vectors",
+				"type" : "combo",
+				"value" : "auto"
+			},
+			"vecamt" : 
+			{
+				"condition" : "vecmode.value != 'off'",
+				"fraction" : false,
+				"index" : 50,
+				"max" : 100,
+				"min" : 0,
+				"order" : 150,
+				"precision" : 0,
+				"step" : 5,
+				"text" : "Vector opacity / intensity (%)",
+				"type" : "slider",
+				"value" : 65
+			},
+			"g_beat" : 
+			{
+				"index" : 51,
+				"order" : 151,
+				"text" : "Beat & shake FX",
+				"type" : "group"
+			},
+			"beatmode" : 
+			{
+				"index" : 52,
+				"options" : 
+				[
+					{
+						"label" : "Pump & Zoom (bass punch + shockwaves)",
+						"value" : "punch"
+					},
+					{
+						"label" : "Classic (original light pulse)",
+						"value" : "classic"
+					},
+					{
+						"label" : "Chromatic Pulse (RGB flash + sparks on kicks)",
+						"value" : "strobe"
+					},
+					{
+						"label" : "Cinematic Breathe (smooth bass swell)",
+						"value" : "cinema"
+					},
+					{
+						"label" : "Hyper Edit (pump + RGB + sparks + word bounce)",
+						"value" : "hyper"
+					},
+					{
+						"label" : "Word Bounce (words jump vertically on every kick)",
+						"value" : "bounce"
+					},
+					{
+						"label" : "AMV Zoom Cut (alternating zoom-in / zoom-out on kicks)",
+						"value" : "zoomcut"
+					},
+					{
+						"label" : "Rave Strobe + Lasers (edge flash + lasers + bursts)",
+						"value" : "rave"
+					}
+				],
+				"order" : 152,
+				"text" : "Beat reaction style",
+				"type" : "combo",
+				"value" : "punch"
+			},
+			"shakemode" : 
+			{
+				"index" : 53,
+				"options" : 
+				[
+					{
+						"label" : "Kick Impact (tight impact on kicks + heavy drops)",
+						"value" : "kick"
+					},
+					{
+						"label" : "Directional Whip (alternating left/right/up/down)",
+						"value" : "directional"
+					},
+					{
+						"label" : "Bass Rumble (continuous bass vibration)",
+						"value" : "bass"
+					},
+					{
+						"label" : "Glitch Jitter + RGB (stepped cyber shake)",
+						"value" : "glitch"
+					},
+					{
+						"label" : "Drop Earthquake (calm verses, massive drops)",
+						"value" : "earthquake"
+					},
+					{
+						"label" : "Off",
+						"value" : "off"
+					}
+				],
+				"order" : 153,
+				"text" : "Shake mode",
+				"type" : "combo",
+				"value" : "kick"
+			},
+			"shakeamt" : 
+			{
+				"condition" : "shakemode.value != 'off'",
+				"fraction" : false,
+				"index" : 54,
+				"max" : 150,
+				"min" : 0,
+				"order" : 154,
+				"precision" : 0,
+				"step" : 5,
+				"text" : "Shake intensity (%)",
+				"type" : "slider",
+				"value" : 65
+			},
+			"g_idle" : 
+			{
+				"index" : 56,
+				"order" : 156,
+				"text" : "Idleglance AMV + Anime PNG + Curved Lens",
+				"type" : "group"
+			},
+			"pngfile" : 
+			{
+				"index" : 57,
+				"order" : 157,
+				"text" : "Anime / Character PNG, GIF, WebP or WebM",
+				"type" : "file",
+				"value" : ""
+			},
+			"pngmode" : 
+			{
+				"index" : 100,
+				"options" : 
+				[
+					{
+						"label" : "Only when NO lyrics (Title / Instrumental / Outro — Recommended)",
+						"value" : "smart"
+					},
+					{
+						"label" : "No lyrics + Drops",
+						"value" : "drops"
+					},
+					{
+						"label" : "Always visible (preview / adjust position)",
+						"value" : "always"
+					}
+				],
+				"order" : 203,
+				"text" : "When to show Anime PNG / GIF",
+				"type" : "combo",
+				"value" : "smart"
+			},
+			"pngmotion" : 
+			{
+				"fraction" : false,
+				"index" : 101,
+				"max" : 150,
+				"min" : 0,
+				"order" : 204,
+				"precision" : 0,
+				"step" : 5,
+				"text" : "Anime PNG smooth living parallax / breathing (%)",
+				"type" : "slider",
+				"value" : 100
+			},
+			"pngscale" : 
+			{
+				"fraction" : false,
+				"index" : 58,
+				"max" : 200,
+				"min" : 20,
+				"order" : 158,
+				"precision" : 0,
+				"step" : 2,
+				"text" : "Anime PNG size (%)",
+				"type" : "slider",
+				"value" : 90
+			},
+			"pngx" : 
+			{
+				"fraction" : false,
+				"index" : 59,
+				"max" : 50,
+				"min" : -50,
+				"order" : 159,
+				"precision" : 0,
+				"step" : 1,
+				"text" : "Anime PNG horizontal position (%)",
+				"type" : "slider",
+				"value" : 0
+			},
+			"pngy" : 
+			{
+				"fraction" : false,
+				"index" : 60,
+				"max" : 50,
+				"min" : -50,
+				"order" : 160,
+				"precision" : 0,
+				"step" : 1,
+				"text" : "Anime PNG vertical position (%)",
+				"type" : "slider",
+				"value" : 8
+			},
+			"pngglow" : 
+			{
+				"fraction" : false,
+				"index" : 61,
+				"max" : 100,
+				"min" : 0,
+				"order" : 161,
+				"precision" : 0,
+				"step" : 5,
+				"text" : "Anime PNG rim-light glow (%)",
+				"type" : "slider",
+				"value" : 55
+			},
+			"pngbeat" : 
+			{
+				"index" : 62,
+				"order" : 162,
+				"text" : "Anime PNG beat bounce",
+				"type" : "bool",
+				"value" : true
+			},
+			"idlefx" : 
+			{
+				"index" : 63,
+				"options" : 
+				[
+					{
+						"label" : "Off",
+						"value" : "off"
+					},
+					{
+						"label" : "Subtle (soft prism splash & streaks)",
+						"value" : "subtle"
+					},
+					{
+						"label" : "Full Idleglance AMV (white prism flash, streaks, glitch tear)",
+						"value" : "full"
+					}
+				],
+				"order" : 163,
+				"text" : "Idleglance splash & beat FX",
+				"type" : "combo",
+				"value" : "off"
+			},
+			"idlestreaks" : 
+			{
+				"condition" : "idlefx.value != 'off'",
+				"index" : 64,
+				"order" : 164,
+				"text" : "Vertical cyan/gold beat light streaks",
+				"type" : "bool",
+				"value" : true
+			},
+			"idletear" : 
+			{
+				"condition" : "idlefx.value != 'off'",
+				"index" : 65,
+				"order" : 165,
+				"text" : "Horizontal RGB glitch tear on kicks",
+				"type" : "bool",
+				"value" : true
+			},
+			"idlerain" : 
+			{
+				"index" : 66,
+				"order" : 166,
+				"text" : "Atmospheric anime rain streaks",
+				"type" : "bool",
+				"value" : false
+			},
+			"fisheye" : 
+			{
+				"fraction" : false,
+				"index" : 67,
+				"max" : 100,
+				"min" : 0,
+				"order" : 167,
+				"precision" : 0,
+				"step" : 5,
+				"text" : "Curved Monitor / Fisheye lens intensity (%)",
+				"type" : "slider",
+				"value" : 0
+			},
+			"lensstyle" : 
+			{
+				"condition" : "fisheye.value > 0",
+				"index" : 71,
+				"options" : 
+				[
+					{
+						"label" : "Curved Monitor (C-shape: deep center, flared corners)",
+						"value" : "curved"
+					},
+					{
+						"label" : "Classic Fisheye (convex center bulge)",
+						"value" : "fisheye"
+					}
+				],
+				"order" : 168,
+				"text" : "Lens curve shape",
+				"type" : "combo",
+				"value" : "curved"
+			},
+			"fisheyebeat" : 
+			{
+				"condition" : "fisheye.value > 0",
+				"index" : 68,
+				"order" : 169,
+				"text" : "Lens bass pulse on kicks & drops (uses more GPU)",
+				"type" : "bool",
+				"value" : false
+			},
+			"g_trans" :  
+			{
+				"index" : 72,
+				"order" : 173,
+				"text" : "Lyrics translation",
+				"type" : "group"
+			},
+			"trmode" : 
+			{
+				"index" : 73,
+				"options" : 
+				[
+					{
+						"label" : "Original lyrics only",
+						"value" : "off"
+					},
+					{
+						"label" : "Translated lyrics (replaces main lyrics)",
+						"value" : "translated"
+					},
+					{
+						"label" : "Bilingual (Original kinetic + Translation subtitle)",
+						"value" : "bilingual"
+					}
+				],
+				"order" : 174,
+				"text" : "Translation mode",
+				"type" : "combo",
+				"value" : "off"
+			},
+			"trlang" : 
+			{
+				"index" : 74,
+				"options" : 
+				[
+					{
+						"label" : "Português (Brasil)",
+						"value" : "pt"
+					},
+					{
+						"label" : "English",
+						"value" : "en"
+					},
+					{
+						"label" : "Español",
+						"value" : "es"
+					},
+					{
+						"label" : "日本語 (Japanese)",
+						"value" : "ja"
+					},
+					{
+						"label" : "한국어 (Korean)",
+						"value" : "ko"
+					},
+					{
+						"label" : "Français",
+						"value" : "fr"
+					},
+					{
+						"label" : "Deutsch",
+						"value" : "de"
+					},
+					{
+						"label" : "Italiano",
+						"value" : "it"
+					},
+					{
+						"label" : "Русский",
+						"value" : "ru"
+					},
+					{
+						"label" : "中文 (Chinese)",
+						"value" : "zh-CN"
+					}
+				],
+				"order" : 175,
+				"text" : "Target language",
+				"type" : "combo",
+				"value" : "pt"
+			},
+			"g_part" : 
+			{
+				"index" : 76,
+				"order" : 179,
+				"text" : "Lights & particles (GPU-light)",
+				"type" : "group"
+			},
+			"lightmode" : 
+			{
+				"index" : 77,
+				"options" : 
+				[
+					{
+						"label" : "Classic spotlight (original)",
+						"value" : "classic"
+					},
+					{
+						"label" : "Dual Aurora (orbiting complementary glow)",
+						"value" : "aurora"
+					},
+					{
+						"label" : "Concert Lasers (sweeping beams on kicks & drops)",
+						"value" : "lasers"
+					},
+					{
+						"label" : "Edge Rim Glow (neon screen border pulse)",
+						"value" : "edge"
+					},
+					{
+						"label" : "Anamorphic Lens Flare (cinematic horizontal beam)",
+						"value" : "flare"
+					},
+					{
+						"label" : "Off",
+						"value" : "off"
+					}
+				],
+				"order" : 180,
+				"text" : "Dynamic lighting mode",
+				"type" : "combo",
+				"value" : "classic"
+			},
+			"partmode" : 
+			{
+				"index" : 78,
+				"options" : 
+				[
+					{
+						"label" : "Auto — switches by song section & mood",
+						"value" : "auto"
+					},
+					{
+						"label" : "Embers / Fireflies (rising glowing embers)",
+						"value" : "embers"
+					},
+					{
+						"label" : "Warp Stars (starfield accelerating on beats)",
+						"value" : "stars"
+					},
+					{
+						"label" : "Anime Sakura Petals (drifting cherry blossoms)",
+						"value" : "sakura"
+					},
+					{
+						"label" : "Soft Bokeh / Snow (dreamy depth orbs)",
+						"value" : "snow"
+					},
+					{
+						"label" : "Electric Sparks (radial kick/drop bursts)",
+						"value" : "sparks"
+					},
+					{
+						"label" : "Cyber Glyphs (katakana / tech matrix rain)",
+						"value" : "matrix"
+					},
+					{
+						"label" : "Off",
+						"value" : "off"
+					}
+				],
+				"order" : 181,
+				"text" : "Particle system",
+				"type" : "combo",
+				"value" : "auto"
+			},
+			"partamt" : 
+			{
+				"condition" : "partmode.value != 'off'",
+				"fraction" : false,
+				"index" : 79,
+				"max" : 100,
+				"min" : 0,
+				"order" : 182,
+				"precision" : 0,
+				"step" : 5,
+				"text" : "Particle density / brightness (%)",
+				"type" : "slider",
+				"value" : 65
+			},
+			"lyricfx" : 
+			{
+				"index" : 80,
+				"options" : 
+				[
+					{
+						"label" : "Full — particles, lights, rain & bursts follow sung lyrics",
+						"value" : "full"
+					},
+					{
+						"label" : "Subtle — word bursts & accents only",
+						"value" : "subtle"
+					},
+					{
+						"label" : "Off",
+						"value" : "off"
+					}
+				],
+				"order" : 183,
+				"text" : "Lyric-reactive scene FX (fire, rain, thunder, stars, love...)",
+				"type" : "combo",
+				"value" : "full"
+			},
+			"g_idle_scr" : 
+			{
+				"index" : 81,
+				"order" : 184,
+				"text" : "Idle wallpaper & Anurati clock",
+				"type" : "group"
+			},
+			"clockstyle" : 
+			{
+				"index" : 82,
+				"options" : 
+				[
+					{
+						"label" : "Mond / Anurati (Portuguese minimalist clock + custom bg)",
+						"value" : "mond"
+					},
+					{
+						"label" : "Kinetic original clock",
+						"value" : "kinetic"
+					}
+				],
+				"order" : 185,
+				"text" : "Idle clock style",
+				"type" : "combo",
+				"value" : "mond"
+			},
+			"clocklang" : 
+			{
+				"condition" : "clockstyle.value == 'mond'",
+				"index" : 83,
+				"options" : 
+				[
+					{
+						"label" : "Português (SEXTA / 11 DEZ 2026 / -12:13-)",
+						"value" : "pt"
+					},
+					{
+						"label" : "English (FRIDAY / 11 DEC 2026 / -12:13-)",
+						"value" : "en"
+					}
+				],
+				"order" : 186,
+				"text" : "Clock language",
+				"type" : "combo",
+				"value" : "pt"
+			},
+			"idlebgmode" : 
+			{
+				"condition" : "clockstyle.value == 'mond'",
+				"index" : 84,
+				"options" : 
+				[
+					{
+						"label" : "Static image wallpaper",
+						"value" : "image"
+					},
+					{
+						"label" : "Animated video wallpaper (.mp4 / .webm)",
+						"value" : "video"
+					},
+					{
+						"label" : "Keep music background",
+						"value" : "current"
+					}
+				],
+				"order" : 187,
+				"text" : "Idle background type",
+				"type" : "combo",
+				"value" : "image"
+			},
+			"idlebgfile" : 
+			{
+				"condition" : "clockstyle.value == 'mond' && idlebgmode.value == 'image'",
+				"index" : 85,
+				"order" : 188,
+				"text" : "Idle static image / GIF file",
+				"type" : "file",
+				"value" : ""
+			},
+			"idlevidfile" : 
+			{
+				"condition" : "clockstyle.value == 'mond' && idlebgmode.value == 'video'",
+				"fileType" : "video",
+				"index" : 86,
+				"order" : 189,
+				"text" : "Idle animated video file (.mp4 / .webm)",
+				"type" : "file",
+				"value" : ""
+			},
+			"idlebgdrift" : 
+			{
+				"condition" : "clockstyle.value == 'mond' && idlebgmode.value == 'image'",
+				"index" : 87,
+				"order" : 190,
+				"text" : "Gentle slow zoom/drift on static idle image",
+				"type" : "bool",
+				"value" : false
+			},
+			"idledim" : 
+			{
+				"condition" : "clockstyle.value == 'mond'",
+				"fraction" : false,
+				"index" : 88,
+				"max" : 90,
+				"min" : 0,
+				"order" : 191,
+				"precision" : 0,
+				"step" : 2,
+				"text" : "Idle background darken (%)",
+				"type" : "slider",
+				"value" : 22
+			},
+			"idleposy" : 
+			{
+				"condition" : "clockstyle.value == 'mond'",
+				"fraction" : false,
+				"index" : 89,
+				"max" : 85,
+				"min" : 10,
+				"order" : 192,
+				"precision" : 0,
+				"step" : 1,
+				"text" : "Clock vertical position (%)",
+				"type" : "slider",
+				"value" : 36
+			},
+			"clockcolor" : 
+			{
+				"condition" : "clockstyle.value == 'mond'",
+				"index" : 90,
+				"order" : 193,
+				"text" : "Clock colour",
+				"type" : "color",
+				"value" : "1 1 1"
+			},
+			"idlefade" : 
+			{
+				"condition" : "clockstyle.value == 'mond'",
+				"fraction" : false,
+				"index" : 91,
+				"max" : 30,
+				"min" : 3,
+				"order" : 194,
+				"precision" : 0,
+				"step" : 1,
+				"text" : "Fade in / fade out duration (x0.1s, 12 = 1.2s)",
+				"type" : "slider",
+				"value" : 12
+			},
+			"g_ytm" : 
+			{
+				"index" : 41,
+				"order" : 141,
+				"text" : "YouTube Music + Better Lyrics",
+				"type" : "group"
+			},
+			"ytmbridge" : 
+			{
+				"index" : 42,
+				"order" : 142,
+				"text" : "Enable YouTube Music live bridge (exact sync + videoId)",
+				"type" : "bool",
+				"value" : true
+			},
+			"ytmport" : 
+			{
+				"condition" : "ytmbridge.value == true",
+				"index" : 43,
+				"order" : 143,
+				"text" : "Local bridge port (default 38372)",
+				"type" : "textinput",
+				"value" : "38372"
+			},
+			"ytmprefer" : 
+			{
+				"condition" : "provider.value == 'auto'",
+				"index" : 44,
+				"order" : 144,
+				"text" : "Prefer Better Lyrics / Unison in Auto mode",
+				"type" : "bool",
+				"value" : true
+			}
+		},
+		"supportsaudioprocessing" : true
+	},
+	"preview" : "preview.gif",
+	"ratingsex" : "none",
+	"ratingviolence" : "none",
+	"tags" : [ "Music" ],
+	"title" : "PulseLyrics",
+	"type" : "web",
+	"version" : 8
+}

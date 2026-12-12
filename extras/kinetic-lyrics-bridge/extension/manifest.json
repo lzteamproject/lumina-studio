@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Kinetic Lyrics — YouTube Music & Better Lyrics Bridge",
+  "version": "1.0.2",
+  "description": "Envia em tempo real o tempo exato, videoId, capa, legendas do YouTube e letras do Better Lyrics para o wallpaper Kinetic Lyrics no Wallpaper Engine.",
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "https://music.youtube.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://music.youtube.com/*"],
+      "js": ["main-world.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://music.youtube.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "world": "ISOLATED"
+    }
+  ]
+}

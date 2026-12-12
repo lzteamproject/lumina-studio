@@ -1,0 +1,1 @@
+﻿foreach($n in 'menu-iniciar','notificacoes'){ & powershell -NoProfile -ExecutionPolicy Bypass -File "C:\ProgramData\MonetIconPack\scripts\$n.ps1" | Out-Null }
