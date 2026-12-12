@@ -2171,7 +2171,7 @@ function saveNudge(){try{SY.nudge?localStorage.setItem('kl:'+SY.key,SY.nudge.toF
 function updNudge(){const el=$('nv');if(el){const v=SY.nudge;el.textContent=(v>0?'+':'')+v.toFixed(2)+'s'}}
 const fmt=v=>(v>=0?'+':'')+v.toFixed(2)+'s';
 function flash(m){status(m);SY.flashT=performance.now()}
-const AU={low:0,mid:0,high:0,tot:0,lowA:.3,highA:.3,totA:.3,totSlow:.3,flat:0,lastKick:0,lastHat:0,lastDrop:0,dist:0,vocal:0,bins:new Float32Array(24),ev:{kick:0,hat:0,drop:0},cnt:{kick:0,hat:0,drop:0}};
+const AU={low:0,sub:0,snare:0,mid:0,high:0,tot:0,stereo:0,bpmLive:0,lowA:.3,highA:.3,totA:.3,totSlow:.3,fluxLowA:.08,fluxSnA:.08,prevL:0,prevSn:0,prevH:0,flat:0,lastKick:0,lastSnare:0,lastHat:0,lastDrop:0,dist:0,vocal:0,kickTimes:[],bins:new Float32Array(24),ev:{kick:0,snare:0,hat:0,drop:0},cnt:{kick:0,snare:0,hat:0,drop:0}};
 S.react=.6;S.flashes=true;
 const _auBuf=new Float32Array(128);
 function onAudio(a){
@@ -2180,42 +2180,76 @@ function onAudio(a){
   if(S.clockMode&&!S.playing){S.audioN=(S.audioN||0)+1;return}
   {const n=a.length;for(let k=0;k<128;k++){const v=+a[n>=128?k:k%n];_auBuf[k]=v>0&&v<50?v:0}a=_auBuf}
   S.audioN=(S.audioN||0)+1;S.audioT=performance.now();
-  {let q=0;for(let k=0;k<128;k++)q+=a[k];if(q>.002)AU.soundT2=S.audioT}
-  let s=0;for(let k=0;k<5;k++)s+=a[k]+a[64+k];S.beat=Math.min(1,s/10*1.6);
-  // ---- bands (WE gives 64 bins per channel, low -> high) ----
+  let sumL=0,sumR=0;
+  for(let k=0;k<64;k++){sumL+=a[k];sumR+=a[64+k]}
+  const q=sumL+sumR;
+  if(q>.0015)AU.soundT2=S.audioT;
+  // ---- stereo field (-1 left .. +1 right, smoothed) ----
+  const stRaw=q>.004?Math.max(-1,Math.min(1,(sumR-sumL)/(q*.65))):0;
+  AU.stereo=AU.stereo*.82+stRaw*.18;
+  // ---- 5 precision bands (WE gives 64 bins per channel, low -> high) ----
   const band=(lo,hi)=>{let v=0;for(let k=lo;k<hi;k++)v+=a[k]+a[64+k];return v/((hi-lo)*2)};
-  const rl=band(0,5),rm=band(8,30),rh=band(36,63),rt=band(0,63),now=performance.now();
-  // ---- automatic gain: WE's levels depend on system volume, so normalise each band to its recent peak ----
-  const P=AU.pk||(AU.pk=(()=>{try{const v=JSON.parse(localStorage.getItem('kl:agc'));if(v&&v.t>0)return v}catch(e){}return{l:.001,m:.001,h:.001,t:.001}})());
-  const dk=S.playing?1:0;   // don't forget the levels while paused / between songs
-  P.l=Math.max(P.l*(1-.004*dk),rl);P.m=Math.max(P.m*(1-.004*dk),rm);P.h=Math.max(P.h*(1-.004*dk),rh);P.t=Math.max(P.t*(1-.002*dk),rt);
+  const rSub=band(0,3),rl=band(0,6),rSn=band(6,16),rm=band(8,30),rh=band(34,63),rt=band(0,63),now=performance.now();
+  // ---- dual-speed AGC: adapts seamlessly to quiet & loud tracks and any Windows volume ----
+  const P=AU.pk||(AU.pk=(()=>{try{const v=JSON.parse(localStorage.getItem('kl:agc'));if(v&&v.t>0)return v}catch(e){}return{s:.001,l:.001,sn:.001,m:.001,h:.001,t:.001}})());
+  if(!P.s)P.s=P.l||.001;if(!P.sn)P.sn=P.m||.001;
+  const dk=S.playing?1:0;
+  const calm=rt<P.t*.32?2.4:1.0; // faster AGC release when track goes quiet so gentle passages stay alive
+  P.s =Math.max(P.s *(1-.0045*dk*calm),rSub);
+  P.l =Math.max(P.l *(1-.0045*dk*calm),rl);
+  P.sn=Math.max(P.sn*(1-.0045*dk*calm),rSn);
+  P.m =Math.max(P.m *(1-.0040*dk*calm),rm);
+  P.h =Math.max(P.h *(1-.0045*dk*calm),rh);
+  P.t =Math.max(P.t *(1-.0025*dk*calm),rt);
   if(S.playing&&now-(AU.savedAt||0)>15000){AU.savedAt=now;try{localStorage.setItem('kl:agc',JSON.stringify(P))}catch(e){}}
-  const quiet=P.t<.0015;                                     // effectively silence: don't amplify noise
-  const low=quiet?0:rl/Math.max(P.l,.0015),mid=quiet?0:rm/Math.max(P.m,.0015),high=quiet?0:rh/Math.max(P.h,.0015),tot=quiet?0:rt/Math.max(P.t,.0015);
-  AU.low=low;AU.mid=mid;AU.high=high;AU.tot=tot;AU.raw=rt;
+  const quiet=P.t<.0012;
+  const sub=quiet?0:Math.min(1.25,rSub/Math.max(P.s,.0012));
+  const low=quiet?0:Math.min(1.25,rl/Math.max(P.l,.0012));
+  const snare=quiet?0:Math.min(1.25,rSn/Math.max(P.sn,.0012));
+  const mid=quiet?0:Math.min(1.25,rm/Math.max(P.m,.0012));
+  const high=quiet?0:Math.min(1.25,rh/Math.max(P.h,.0012));
+  const tot=quiet?0:Math.min(1.25,rt/Math.max(P.t,.0012));
+  AU.sub=sub;AU.low=low;AU.snare=snare;AU.mid=mid;AU.high=high;AU.tot=tot;AU.raw=rt;
+  // AGC-normalised beat envelope (works identically at 20% or 100% Windows volume!)
+  S.beat=Math.min(1,Math.max(0,(sub*.65+low*.35)*1.08));
   if(S.playing&&!S.clockMode&&!S.low){
     if((S.audioN&1)===0){
-      const normP=Math.max(P.t*2.4,.0025);
-      for(let b=0;b<24;b++){const lo=Math.floor(b*2.5),hi=Math.max(lo+1,Math.floor((b+1)*2.5));let sv=0;for(let k=lo;k<hi&&k<64;k++)sv+=a[k]+a[64+k];const nv=quiet?0:Math.min(1,(sv/((hi-lo)*2))/normP);AU.bins[b]=AU.bins[b]*.55+nv*.45}
-      // spectral flatness (scale-free), computed every 2nd audio frame to halve Math.log CPU cost
+      const normP=Math.max(P.t*2.2,.002);
+      for(let b=0;b<24;b++){const lo=Math.floor(b*2.5),hi=Math.max(lo+1,Math.floor((b+1)*2.5));let sv=0;for(let k=lo;k<hi&&k<64;k++)sv+=a[k]+a[64+k];const nv=quiet?0:Math.min(1,(sv/((hi-lo)*2))/normP);AU.bins[b]=AU.bins[b]*.50+nv*.50}
       let lg=0,ar=0,n=0;const eps=Math.max(P.t*.02,1e-5);for(let k=4;k<60;k+=2){const v=(a[k]+a[64+k])/2+eps;lg+=Math.log(v);ar+=v;n++}
       const flat=Math.exp(lg/n)/(ar/n);AU.flat=AU.flat*.8+flat*.2;AU.flatA=(AU.flatA??flat)*.995+flat*.005;
     }
   }
-  // ---- onsets (normalised 0..1) with adaptive thresholds + cooldowns ----
-  if(low>AU.lowA*1.3+.08&&low>.45&&now-AU.lastKick>160){AU.ev.kick=Math.min(1,(low-AU.lowA)*1.8);AU.lastKick=now;AU.cnt.kick++}
-  if(high>AU.highA*1.4+.06&&high>.35&&now-AU.lastHat>110){AU.ev.hat=1;AU.lastHat=now;AU.cnt.hat++}
-  if(tot>AU.totSlow*1.9&&AU.totSlow<.4&&tot>.7&&now-AU.lastDrop>4000){AU.ev.drop=1;AU.lastDrop=now;AU.cnt.drop++;CAM.dropPending=true}
-  AU.lowA=AU.lowA*.9+low*.1;AU.highA=AU.highA*.85+high*.15;AU.totSlow=AU.totSlow*.985+tot*.015;
+  // ---- Spectral Flux onset detection (accurate even on continuous sub-bass / Phonk / EDM) ----
+  const fluxL=Math.max(0,low-AU.prevL),fluxSn=Math.max(0,snare-AU.prevSn),fluxH=Math.max(0,high-AU.prevH);
+  AU.prevL=low;AU.prevSn=snare;AU.prevH=high;
+  const kickTrig=((low>AU.lowA*1.26+.07)||(fluxL>AU.fluxLowA*1.95+.075&&low>.34))&&low>.36&&now-AU.lastKick>155;
+  if(kickTrig){
+    const kStr=Math.min(1,Math.max((low-AU.lowA)*1.75,fluxL*2.1));
+    AU.ev.kick=Math.max(.22,kStr);AU.lastKick=now;AU.cnt.kick++;
+    // Live BPM estimator from recent kick intervals (60..210 BPM)
+    const kt=AU.kickTimes;kt.push(now);if(kt.length>10)kt.shift();
+    if(kt.length>=5){
+      const ivs=[];for(let i=1;i<kt.length;i++){const d=kt[i]-kt[i-1];if(d>=280&&d<=1000)ivs.push(d)}
+      if(ivs.length>=4){ivs.sort((x,y)=>x-y);const med=ivs[ivs.length>>1];const est=Math.round(60000/med);AU.bpmLive=AU.bpmLive?Math.round(AU.bpmLive*.75+est*.25):est;if(S.mood&&!S.mood.bpm)S.mood.bpm=AU.bpmLive}
+    }
+  }
+  if(fluxSn>AU.fluxSnA*2.05+.07&&snare>.36&&now-AU.lastSnare>160&&now-AU.lastKick>55){
+    AU.ev.snare=Math.min(1,fluxSn*2.0);AU.lastSnare=now;AU.cnt.snare++;
+  }
+  if((high>AU.highA*1.36+.055||fluxH>.22)&&high>.32&&now-AU.lastHat>105){AU.ev.hat=1;AU.lastHat=now;AU.cnt.hat++}
+  if(tot>AU.totSlow*1.85&&AU.totSlow<.42&&tot>.68&&now-AU.lastDrop>3800){AU.ev.drop=1;AU.lastDrop=now;AU.cnt.drop++;CAM.dropPending=true}
+  AU.lowA=AU.lowA*.88+low*.12;AU.highA=AU.highA*.84+high*.16;AU.totSlow=AU.totSlow*.985+tot*.015;
+  AU.fluxLowA=AU.fluxLowA*.90+fluxL*.10;AU.fluxSnA=AU.fluxSnA*.90+fluxSn*.10;
   // heavy/distorted: loud AND noisier than this song usually is
   AU.dist=AU.dist*.9+((AU.flat>AU.flatA+.08&&tot>.55)?.1:0);
   // vocal presence: mids standing out
-  AU.vocal=AU.vocal*.92+Math.min(1,mid/Math.max(.15,(low+high)*.6))*.08;
+  AU.vocal=AU.vocal*.90+Math.min(1,mid/Math.max(.14,(low+high)*.58))*.10;
   // section energy (~3s) relative to the song's running average
   if(S.playing){AU.e3=(AU.e3??tot)*.985+tot*.015;AU.eSong=(AU.eSong??tot)*.999+tot*.001;AU.secE=Math.max(0,Math.min(1,.5+(AU.e3-AU.eSong)*2.2))}
   try{DG.audio(a)}catch(e){}
   if(!SY.enabled||bridgeOwns()||!S.playing||!S.lines.length)return;
-  let m=0;for(let k=8;k<40;k++)m+=a[k]+a[64+k];          // mid bands, where vocals mostly live
+  let m=0;for(let k=8;k<40;k++)m+=a[k]+a[64+k];
   const f=Math.max(0,m-SY.prev);SY.prev=m;SY.avg=SY.avg*.97+f*.03;
   const t=rawPos();
   if(f>SY.avg*2.2&&f>.02&&t-SY.last>.15){SY.on.push({t,s:Math.min(4,f/Math.max(SY.avg,1e-3))});SY.last=t;if(SY.on.length>800)SY.on.shift()}
@@ -3221,6 +3255,21 @@ const BEAT={
     }
     if(kf)for(const el of this.shakeTargets())el.animate(kf,{duration:dur,easing:sm==='glitch'?'steps(1)':'cubic-bezier(.2,.8,.3,1)'});
   },
+  snare(s,now){
+    if(S.low||!S.playing||S.clockMode)return;
+    const R=S.react??.6,bm=S.beatMode||'punch';
+    if(S.cur&&S.cur.hot&&S.cur.hot.el){
+      const el=S.cur.hot.el;el.classList.add('glint');
+      setTimeout(()=>el.classList.remove('glint'),95);
+    }
+    if(bm==='strobe'||bm==='hyper'||bm==='rave'){
+      this.setChroma((2.2+3.6*s)*Math.max(.45,R),105);
+      try{VEC.spawnSpark(rnd(260,1660),rnd(180,900),rnd(14,28),'diamond')}catch(e){}
+    }
+    if((S.lightMode==='edge'||S.lightMode==='flare')&&s>.55){
+      try{if(typeof LIGHTFX!=='undefined')LIGHTFX.pulseEdge(.26+.34*s)}catch(e){}
+    }
+  },
   drop(now){
     if(S.low||!S.playing||S.clockMode)return;
     const R=S.react??.6,sa=(S.shakeAmt??.65)*Math.max(.5,R),sm=S.shakeMode||'kick',bm=S.beatMode||'punch';
@@ -3730,10 +3779,11 @@ const LIGHTFX={
     const ab=$('auroraB');if(!ab)return;
     const on=!S.low&&S.playing&&!S.clockMode&&S.lightMode==='aurora';
     if(!on){if(ab.style.opacity!=='0')ab.style.opacity='0';return}
-    const t=now/1000,sc=S.scene||{w:innerWidth,h:innerHeight};
-    const x=sc.w*(.5+Math.cos(t*.42)*.36),y=sc.h*(.5+Math.sin(t*.31)*.32);
-    ab.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${(1+AU.low*.35*(S.react??.6)).toFixed(3)})`;
-    ab.style.opacity=(.28+AU.low*.42*(S.react??.6)).toFixed(3);
+    const t=now/1000,sc=S.scene||{w:innerWidth,h:innerHeight},R=S.react??.6;
+    const x=sc.w*(.5+Math.cos(t*.42)*.36+(AU.stereo||0)*.08*R),y=sc.h*(.5+Math.sin(t*.31)*.32);
+    const bAmt=Math.max(AU.sub||0,AU.low||0);
+    ab.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${(1+bAmt*.38*R).toFixed(3)})`;
+    ab.style.opacity=Math.min(.92,.26+bAmt*.42*R+(AU.high||0)*.14*R).toFixed(3);
   }
 };
 
@@ -4221,12 +4271,14 @@ function runFx(now){
   const scf=sceneOf(),chorusBoost=S.lineCtx&&S.lineCtx.chorus?.12:0,brk=S.cur&&S.cur.isBreak?-.05:0,lm=scf?scf.light:1;
   const base=Math.min(1,Math.max(.06,(.18+AU.low*AU.low*.35*R+heat*.3*R+chorusBoost*R+brk)*lm)).toFixed(2);
   if(base!==S.fxBase){S.fxBase=base;if(!S.fxAnim)L.style.opacity=base}
-  // bg also lifts a little with bass/heat
-  const bg=Math.min(1,(.42+AU.low*.25*R+heat*.2*R)*(scf?scf.bg:1)).toFixed(2);if(bg!==S.fxBg){S.fxBg=bg;$('bg').style.opacity=bg}
+  // bg also lifts smoothly with sub-bass/heat
+  const bgBass=Math.max(AU.sub||0,AU.low||0);
+  const bg=Math.min(1,(.42+bgBass*.26*R+heat*.2*R)*(scf?scf.bg:1)).toFixed(2);if(bg!==S.fxBg){S.fxBg=bg;$('bg').style.opacity=bg}
   const pulse=(peak,dur)=>{S.fxAnim=true;const a=L.animate([{opacity:Math.min(1,peak)},{opacity:+S.fxBase}],{duration:dur,easing:'cubic-bezier(.2,.7,.3,1)'});a.onfinish=()=>{S.fxAnim=false;L.style.opacity=S.fxBase}};
   if(ev.kick){const k=ev.kick;ev.kick=0;pulse(+S.fxBase+(.25+.35*k)*R,260);
     linePulse([{scale:1+.03*R*(.5+k)},{scale:1}],{duration:190,easing:'cubic-bezier(.2,.8,.3,1)'});
     try{BEAT.kick(k,now)}catch(e){}}
+  if(ev.snare){const sn=ev.snare;ev.snare=0;try{BEAT.snare(sn,now)}catch(e){}}
   if(ev.hat){ev.hat=0;if((S.beatMode==='strobe'||S.beatMode==='hyper')&&!S.low)try{VEC.spawnSpark(rnd(220,1700),rnd(140,940),rnd(12,24),'cross')}catch(e){}}
   if(ev.drop){ev.drop=0;if(S.flashes){S.fxAnim=true;
       const a=L.animate([{opacity:1,scale:1.9},{opacity:+S.fxBase,scale:1}],{duration:900,easing:'cubic-bezier(.15,.8,.25,1)'});a.onfinish=()=>{S.fxAnim=false;L.style.opacity=S.fxBase}}
@@ -4234,7 +4286,7 @@ function runFx(now){
     try{BEAT.drop(now)}catch(e){}}
   // heavy sections: slow shimmering swell instead of flicker
   if(heat>.3&&S.flashes&&!S.fxAnim&&now-(S.fxSwT||0)>520){S.fxSwT=now;pulse(Math.min(1,+S.fxBase+.3*R*heat),500)}
-  if(now-(S.fxGlowT||0)>350){S.fxGlowT=now;const g=(Math.round((.08+AU.vocal*.22*R)/.04)*.04).toFixed(2);if(g!==S.fxGlow){S.fxGlow=g;stage.style.setProperty('--glow',g+'em')}}
+  if(now-(S.fxGlowT||0)>120){S.fxGlowT=now;const g=(Math.round((.08+AU.vocal*.19*R+(AU.high||0)*.09*R)/.03)*.03).toFixed(2);if(g!==S.fxGlow){S.fxGlow=g;stage.style.setProperty('--glow',g+'em')}}
 }
 
 /* ---------- loop ---------- */
@@ -4269,7 +4321,7 @@ function frame(now){
   lastFrameT=now;
   // Show ONLY the translation button in the bottom-right corner, and ONLY when lyrics are active
   {const sy=$('sync');if(sy)sy.classList.toggle('show',!S.clockMode&&!IDLE_SCREEN.active&&S.lines.length>0&&!S.hidden)}
-  const bRate=S.beat>S.beatS?.12:.04;
+  const bRate=S.beat>S.beatS?.22:.065;
   S.beatS+=(S.beat-S.beatS)*(1-Math.pow(1-bRate,dt*60));
   try{updateMoodNow();runFx(now);BEAT.tick(now);VEC.tick(now,dt);FG_PNG.tick(now,dt);IDLE.tick(now,dt);LENS.tick(now,dt);PART.tick(now,dt);LIGHTFX.tick(now);DISSOLVE.tick(now,dt);GRAIN.tick(now);MBLUR.tick(dt,now);BASS_DIST.tick(dt,now)}catch(e){S.fxErr=(S.fxErr||0)+1}
   if(now-(S.healT||0)>1000){S.healT=now;try{heal(now)}catch(e){}}
@@ -4357,8 +4409,8 @@ function heal(now){
   if(!isFinite(S.beat))S.beat=0;if(!isFinite(S.beatS))S.beatS=0;
   if(!isFinite(S.basePos)){S.basePos=isFinite(S.tlRaw)?S.tlRaw:0;S.baseT=now}
   if(!isFinite(S.kCur))S.kCur=0;if(S.mood){const M=S.mood;for(const k of['intensity','dark'])if(!isFinite(M[k]))M[k]=.5}
-  // audio: if Wallpaper Engine stops sending frames while music plays, ask for audio again
-  if(S.playing&&window.wallpaperRegisterAudioListener&&now-(S.audioT||0)>5000&&now-(S.audioRereg||0)>30000){
+  // audio: if Wallpaper Engine stops sending frames while music plays, re-register faster (3.2s stall, every 12s)
+  if(S.playing&&window.wallpaperRegisterAudioListener&&now-(S.audioT||0)>3200&&now-(S.audioRereg||0)>12000){
     S.audioRereg=now;S.audioReregs=(S.audioReregs||0)+1;try{wallpaperRegisterAudioListener(onAudio)}catch(e){}}
   // audio arrives but is silent for a long while during playback: tell the user once per song (usually the output device)
   if(S.playing&&S.audioT&&now-S.audioT<1500&&now-(AU.soundT2||S.audioT)>20000&&!S.silentHint&&S.title){S.silentHint=true;flash('no sound reaching the wallpaper — check the output device')}
@@ -4400,7 +4452,7 @@ function setTrack(title,artist,album,videoId,dur){
   try{if(typeof DISSOLVE!=='undefined')DISSOLVE.items.length=0;if(typeof MBLUR!=='undefined')MBLUR.clear();if(typeof BASS_DIST!=='undefined')BASS_DIST.clear()}catch(e){}
   if(S.cur){const old=S.cur;S.cur=null;try{old.g.style.transition='opacity .16s ease';old.g.style.opacity=0;setTimeout(()=>old.g.remove(),180)}catch(e){}}
   if(dur>0&&isFinite(dur))S.dur=+dur;else if(!S.tcLat)S.dur=0;
-  S.mood={intensity:.5,dark:.5,bpm:0,tags:[],src:'…'};AU.eSong=null;fetchLyrics();setTimeout(()=>fetchMood(S.reqId),1600);setEcho();
+  S.mood={intensity:.5,dark:.5,bpm:0,tags:[],src:'…'};AU.eSong=null;AU.bpmLive=0;if(AU.kickTimes)AU.kickTimes.length=0;if(AU.pk){for(const k of ['s','l','sn','m','h','t'])if(AU.pk[k])AU.pk[k]*=.62}fetchLyrics();setTimeout(()=>fetchMood(S.reqId),1600);setEcho();
 }
 
 /* ---------- Wallpaper Engine hooks ---------- */
