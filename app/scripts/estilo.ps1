@@ -1217,16 +1217,34 @@ function Get-Seed {
           <!-- HyperOS 4 Hero Banner Animado (Clicável para checar atualizações e dependências) -->
           <Border x:Name="HyperHeroCard" CornerRadius="28" Background="#12131B" BorderBrush="{DynamicResource Outline}" BorderThickness="1" Height="228" Margin="0,2,0,12" ClipToBounds="True" Cursor="Hand">
             <Grid>
-              <!-- Camada de Aurora Animada (Orbes fluindo em tempo real estilo HyperOS 4) -->
+              <!-- Camada de Aurora Animada (RadialGradient suave acelerado por hardware — 0% travamento) -->
               <Canvas IsHitTestVisible="False">
-                <Ellipse x:Name="HyperOrb1" Width="320" Height="320" Canvas.Left="-40" Canvas.Top="-110" Opacity="0.34" Fill="{DynamicResource Primary}">
-                  <Ellipse.Effect><BlurEffect Radius="75"/></Ellipse.Effect>
+                <Ellipse x:Name="HyperOrb1" Width="360" Height="360" Canvas.Left="-40" Canvas.Top="-110" Opacity="0.36">
+                  <Ellipse.Fill>
+                    <RadialGradientBrush>
+                      <GradientStop Color="#CC9EB8FF" Offset="0"/>
+                      <GradientStop Color="#447C5CFF" Offset="0.45"/>
+                      <GradientStop Color="#00000000" Offset="1"/>
+                    </RadialGradientBrush>
+                  </Ellipse.Fill>
                 </Ellipse>
-                <Ellipse x:Name="HyperOrb2" Width="280" Height="280" Canvas.Left="420" Canvas.Top="40" Opacity="0.28" Fill="{DynamicResource SecondaryContainer}">
-                  <Ellipse.Effect><BlurEffect Radius="70"/></Ellipse.Effect>
+                <Ellipse x:Name="HyperOrb2" Width="320" Height="320" Canvas.Left="420" Canvas.Top="20" Opacity="0.32">
+                  <Ellipse.Fill>
+                    <RadialGradientBrush>
+                      <GradientStop Color="#CCB88CFF" Offset="0"/>
+                      <GradientStop Color="#445C8AFF" Offset="0.5"/>
+                      <GradientStop Color="#00000000" Offset="1"/>
+                    </RadialGradientBrush>
+                  </Ellipse.Fill>
                 </Ellipse>
-                <Ellipse x:Name="HyperOrb3" Width="220" Height="220" Canvas.Left="200" Canvas.Top="-80" Opacity="0.22" Fill="{DynamicResource Primary}">
-                  <Ellipse.Effect><BlurEffect Radius="65"/></Ellipse.Effect>
+                <Ellipse x:Name="HyperOrb3" Width="260" Height="260" Canvas.Left="200" Canvas.Top="-80" Opacity="0.26">
+                  <Ellipse.Fill>
+                    <RadialGradientBrush>
+                      <GradientStop Color="#CC7CD4FF" Offset="0"/>
+                      <GradientStop Color="#339E7CFF" Offset="0.5"/>
+                      <GradientStop Color="#00000000" Offset="1"/>
+                    </RadialGradientBrush>
+                  </Ellipse.Fill>
                 </Ellipse>
               </Canvas>
 
@@ -3616,7 +3634,7 @@ $ui.BtnWhRefresh.Add_Click({ Update-WindhawkTab; Show-AppliedStatus 'Aplicado' }
 # ---------------- Dependências, Closed Captions & Auto-Updater GitHub ----------------
 $script:latestRelInfo = $null
 function Sync-AutoLyricsCC([bool]$enabled) {
-    $script:cfg.autoLyricsFallback = $enabled
+    Set-CfgSafe 'autoLyricsFallback' $enabled
     Save-Config
     $ui.SwAutoLyricsCC.IsChecked     = $enabled
     $ui.SwDepsAutoLyricsCC.IsChecked = $enabled
@@ -3631,7 +3649,7 @@ function Sync-AutoLyricsCC([bool]$enabled) {
 $ui.SwWEMusic.IsChecked = ($cfg.weAudioAtivo -ne $false)
 $ui.SwWEMusic.Add_Click({
     $on = [bool]$ui.SwWEMusic.IsChecked
-    $script:cfg.weAudioAtivo = $on
+    Set-CfgSafe 'weAudioAtivo' $on
     Save-Config
     $exe = @('C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine\wallpaper64.exe','C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine\wallpaper32.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
     if ($exe) {
@@ -3646,25 +3664,32 @@ $ui.SwDepsAutoLyricsCC.Add_Click({ Sync-AutoLyricsCC ([bool]$ui.SwDepsAutoLyrics
 $ui.BtnOpenLiveCaptions.Add_Click({ Set-Status (Invoke-LuminaDependencyAction 'live_captions') })
 $ui.BtnDepsLiveCaptions.Add_Click({ Set-Status (Invoke-LuminaDependencyAction 'live_captions') })
 
-# Animação de Aurora de fundo estilo HyperOS 4 (roda apenas quando a aba Sobre está visível = 0% CPU fora dela)
+function Set-CfgSafe([string]$key, $val) {
+    if ($script:cfg -is [hashtable]) { $script:cfg[$key] = $val }
+    else { $script:cfg | Add-Member -NotePropertyName $key -NotePropertyValue $val -Force }
+}
+
+# Animação de Aurora de fundo estilo HyperOS 4 (blindada contra exceções, 0% CPU fora da aba Sobre)
 $script:hyperPhase = 0.0
 $script:hyperTimer = New-Object Windows.Threading.DispatcherTimer
-$script:hyperTimer.Interval = [TimeSpan]::FromMilliseconds(45)
+$script:hyperTimer.Interval = [TimeSpan]::FromMilliseconds(50)
 $script:hyperTimer.Add_Tick({
-    if ($ui.PageDeps.Visibility -ne 'Visible') { return }
-    $script:hyperPhase += 0.035
-    $t = $script:hyperPhase
-    $w = [Math]::Max(520, $ui.HyperHeroCard.ActualWidth)
-    [Windows.Controls.Canvas]::SetLeft($ui.HyperOrb1, ($w * 0.12) + 75 * [Math]::Cos($t))
-    [Windows.Controls.Canvas]::SetTop($ui.HyperOrb1,  -85 + 32 * [Math]::Sin($t * 0.8))
-    [Windows.Controls.Canvas]::SetLeft($ui.HyperOrb2, ($w * 0.62) + 85 * [Math]::Sin($t * 0.9))
-    [Windows.Controls.Canvas]::SetTop($ui.HyperOrb2,  15 + 36 * [Math]::Cos($t * 0.7))
-    [Windows.Controls.Canvas]::SetLeft($ui.HyperOrb3, ($w * 0.36) + 60 * [Math]::Cos($t * 1.2))
-    [Windows.Controls.Canvas]::SetTop($ui.HyperOrb3,  -55 + 28 * [Math]::Sin($t * 1.1))
+    try {
+        if (-not $ui.PageDeps -or $ui.PageDeps.Visibility -ne 'Visible') { return }
+        $script:hyperPhase = [double]$script:hyperPhase + 0.032
+        $t = [double]$script:hyperPhase
+        $aw = [double]$ui.HyperHeroCard.ActualWidth
+        $w = if ($aw -gt 520.0) { $aw } else { 520.0 }
+        [Windows.Controls.Canvas]::SetLeft($ui.HyperOrb1, [double](($w * 0.10) + 70.0 * [Math]::Cos($t)))
+        [Windows.Controls.Canvas]::SetTop($ui.HyperOrb1,  [double](-95.0 + 30.0 * [Math]::Sin($t * 0.8)))
+        [Windows.Controls.Canvas]::SetLeft($ui.HyperOrb2, [double](($w * 0.58) + 80.0 * [Math]::Sin($t * 0.9)))
+        [Windows.Controls.Canvas]::SetTop($ui.HyperOrb2,  [double](10.0 + 32.0 * [Math]::Cos($t * 0.7)))
+        [Windows.Controls.Canvas]::SetLeft($ui.HyperOrb3, [double](($w * 0.34) + 55.0 * [Math]::Cos($t * 1.2)))
+        [Windows.Controls.Canvas]::SetTop($ui.HyperOrb3,  [double](-65.0 + 25.0 * [Math]::Sin($t * 1.1)))
+    } catch {}
 })
 
 function Invoke-HyperPulseCheck {
-    # Pulso cinematográfico na logo ao clicar no Hero Banner
     try {
         $ease = New-Object Windows.Media.Animation.CubicEase; $ease.EasingMode = 'EaseOut'
         $ax = New-Object Windows.Media.Animation.DoubleAnimation(1.0, 1.16, [Windows.Duration]([TimeSpan]::FromMilliseconds(220)))
@@ -3674,8 +3699,7 @@ function Invoke-HyperPulseCheck {
         $ui.HyperLogoScale.BeginAnimation([Windows.Media.ScaleTransform]::ScaleXProperty, $ax)
         $ui.HyperLogoScale.BeginAnimation([Windows.Media.ScaleTransform]::ScaleYProperty, $ay)
     } catch {}
-    $ui.TxtHyperUpdateCue.Text = 'Verificando atualizações e dependências…'
-    $ui.BtnCheckUpdate.RaiseEvent((New-Object Windows.RoutedEventArgs([Windows.Controls.Primitives.ButtonBase]::ClickEvent)))
+    Run-LuminaUpdateCheck
 }
 $ui.HyperHeroCard.Add_MouseLeftButtonDown({ Invoke-HyperPulseCheck })
 
@@ -3770,38 +3794,49 @@ $ui.BtnOpenReleases.Add_Click({
     if ($slug -match '^[^/]+/[^/]+$') { Start-Process "https://github.com/$slug/releases" }
     else { Start-Process 'https://github.com/' }
 })
-$ui.BtnCheckUpdate.Add_Click({
-    $slug = "$($ui.TxtGithubRepo.Text)".Trim()
-    if ($slug) { $script:cfg.githubRepo = $slug; Save-Config }
-    Show-ApplyingStatus 'Verificando GitHub…'
-    $res = Get-LuminaLatestRelease $slug
-    $ui.UpdResultBox.Visibility = 'Visible'
-    if (-not $res.Ok) {
-        $script:latestRelInfo = $null
-        $ui.BtnInstallUpdate.Visibility = 'Collapsed'
-        $ui.TxtUpdStatus.Text = "Não foi possível verificar: $($res.Error)"
-        $ui.TxtUpdNotes.Text  = 'Verifique se o repositório está público e tem ao menos uma Release publicada.'
-        Show-AppliedStatus 'Verificação concluída'
-        return
+function Run-LuminaUpdateCheck {
+    try {
+        $slug = "$($ui.TxtGithubRepo.Text)".Trim()
+        if (-not $slug) { $slug = Get-LuminaDefaultRepo; if ($slug) { $ui.TxtGithubRepo.Text = $slug } }
+        if ($slug) { Set-CfgSafe 'githubRepo' $slug; Save-Config }
+        $ui.TxtHyperUpdateCue.Text = 'Verificando atualizações e dependências…'
+        Show-ApplyingStatus 'Verificando GitHub…'
+        $res = Get-LuminaLatestRelease $slug
+        $ui.UpdResultBox.Visibility = 'Visible'
+        if (-not $res.Ok) {
+            $script:latestRelInfo = $null
+            $ui.BtnInstallUpdate.Visibility = 'Collapsed'
+            $ui.TxtHyperUpdateCue.Text = 'Atualizações · Clique para tentar novamente'
+            $ui.TxtUpdStatus.Text = "Não foi possível verificar: $($res.Error)"
+            $ui.TxtUpdNotes.Text  = 'Verifique sua conexão com a internet ou o repositório configurado.'
+            Show-AppliedStatus 'Verificação concluída'
+            return
+        }
+        $script:latestRelInfo = $res
+        $depsNow = @(Get-LuminaDependenciesStatus)
+        $missList = @($depsNow | Where-Object { -not $_.Installed -and $_.Id -ne 'lively' } | ForEach-Object { $_.Name })
+        $depSummary = if ($missList.Count -gt 0) { "`nDependências faltando ($($missList.Count)): $($missList -join ', ')" } else { "`n✓ Todas as dependências principais estão prontas!" }
+        if ($res.HasUpdate) {
+            $ui.TxtHyperUpdateCue.Text = "Nova atualização $($res.LatestTag) disponível!"
+            $ui.TxtUpdStatus.Text = "Nova versão disponível: $($res.LatestTag) ($($res.AssetSizeMB) MB)!"
+            $ui.TxtUpdNotes.Text  = (if ($res.Notes) { $res.Notes } else { 'Nova atualização pronta para instalar.' }) + $depSummary
+            $ui.BtnInstallUpdate.Visibility = if ($res.AssetUrl) { 'Visible' } else { 'Collapsed' }
+            Show-AppliedStatus "Atualização $($res.LatestTag) disponível!"
+        } else {
+            $ui.TxtHyperUpdateCue.Text = "✓ Tudo em dia ($($res.LatestTag))$(if ($missList.Count -gt 0) { " · $($missList.Count) pendente(s)" })"
+            $ui.TxtUpdStatus.Text = "Você já está na versão mais recente ($($res.LatestTag))."
+            $ui.TxtUpdNotes.Text  = (if ($res.Notes) { $res.Notes } else { 'Nenhuma atualização pendente.' }) + $depSummary
+            $ui.BtnInstallUpdate.Visibility = 'Collapsed'
+            Show-AppliedStatus 'Tudo atualizado'
+        }
+    } catch {
+        $ui.UpdResultBox.Visibility = 'Visible'
+        $ui.TxtUpdStatus.Text = "Erro ao verificar atualizações: $($_.Exception.Message)"
+        $ui.TxtHyperUpdateCue.Text = 'Atualizações · Clique para tentar novamente'
+        Show-AppliedStatus 'Erro na verificação'
     }
-    $script:latestRelInfo = $res
-    $depsNow = @(Get-LuminaDependenciesStatus)
-    $missList = @($depsNow | Where-Object { -not $_.Installed -and $_.Id -ne 'lively' } | ForEach-Object { $_.Name })
-    $depSummary = if ($missList.Count -gt 0) { "`nDependências faltando ($($missList.Count)): $($missList -join ', ')" } else { "`n✓ Todas as dependências principais estão prontas!" }
-    if ($res.HasUpdate) {
-        $ui.TxtHyperUpdateCue.Text = "Nova atualização $($res.LatestTag) disponível!"
-        $ui.TxtUpdStatus.Text = "Nova versão disponível: $($res.LatestTag) ($($res.AssetSizeMB) MB)!"
-        $ui.TxtUpdNotes.Text  = (if ($res.Notes) { $res.Notes } else { 'Nova atualização pronta para instalar.' }) + $depSummary
-        $ui.BtnInstallUpdate.Visibility = if ($res.AssetUrl) { 'Visible' } else { 'Collapsed' }
-        Show-AppliedStatus "Atualização $($res.LatestTag) disponível!"
-    } else {
-        $ui.TxtHyperUpdateCue.Text = "✓ Tudo em dia ($($res.LatestTag))$(if ($missList.Count -gt 0) { " · $($missList.Count) pendente(s)" })"
-        $ui.TxtUpdStatus.Text = "Você já está na versão mais recente ($($res.LatestTag))."
-        $ui.TxtUpdNotes.Text  = (if ($res.Notes) { $res.Notes } else { 'Nenhuma atualização pendente.' }) + $depSummary
-        $ui.BtnInstallUpdate.Visibility = 'Collapsed'
-        Show-AppliedStatus 'Tudo atualizado'
-    }
-})
+}
+$ui.BtnCheckUpdate.Add_Click({ Run-LuminaUpdateCheck })
 $ui.BtnInstallUpdate.Add_Click({
     if (-not $script:latestRelInfo -or -not $script:latestRelInfo.AssetUrl) { return }
     Show-ApplyingStatus "Baixando $($script:latestRelInfo.LatestTag)…"
@@ -3918,4 +3953,8 @@ $task = try { $sch = New-Object -ComObject Schedule.Service; $sch.Connect(); $sc
 Update-Theme
 $win.Add_ContentRendered({ Update-ResponsiveLayout; Refresh-All; Load-Walls })
 if (-not $task) { Show-AppliedStatus 'Atenção: sincronização não instalada' }
+$win.Dispatcher.Add_UnhandledException({
+    param($s, $e)
+    $e.Handled = $true
+})
 [void]$win.ShowDialog()
