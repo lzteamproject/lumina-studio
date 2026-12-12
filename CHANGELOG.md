@@ -27,6 +27,11 @@ Todas as mudanças notáveis do **Lumina Studio** (by `lzteamproject`) e do wall
 - **Efeito Fisheye / Lente Curva 3D mais profundo:** centro mais recuado e laterais/cantos mais projetados para frente, criando sensação de profundidade 3D mais envolvente.
 
 ### 🎨 Novidades no **Lumina Studio**
+- **Nova Aba `Correção de Bugs` (`troubleshooter.ps1`) + Auto-Reparo para Qualquer Build do Windows 11:**
+  - Diagnóstico automático em tempo real de **Permissões UWP (`ALL APPLICATION PACKAGES` `S-1-15-2-1`)**, **Injeção DWM (`dwm.exe`)**, **Símbolos PDB da Microsoft** (para builds `22H2`, `23H2`, `24H2`, `25H2` e `26H2`), **Transparência do Windows**, **Conflitos de Taskbar** (`ExplorerPatcher`, `StartAllBack`, `TranslucentTB`, `RoundedTB`), **62 Mods** e **Bridge 38372**.
+  - Botão **`⚡ Reparar Tudo (1 Clique)`** + 6 reparos direcionados para corrigir automaticamente quando temas do Windhawk não aplicam em outros PCs.
+- **Perfil Padrão Oficial Completo com Todos os Micro-Ajustes (`padrao-oficial.json` + `config.default.json`):**
+  - Salva e aplica por padrão na instalação todas as configurações exatas do Lumina Studio, temas base (`Down Aero` & `Matter`), todos os micro-ajustes do **PulseLyrics** e todos os **62 mods + micro-ajustes + `Include: dwm.exe`** do Windhawk.
 - **Bridge `.exe` + Extensão YouTube Music 100% Autônoma (Zero Better Lyrics!):**
   - `KineticLyricsBridge.exe` e a extensão oficial agora são **sempre instalados por padrão** no núcleo do app, iniciados automaticamente na instalação, registrados no boot do Windows e monitorados continuamente pelo vigia `monet-sync.ps1`.
   - A extensão **`PulseLyrics — YouTube Music Live Bridge`** agora funciona **100% sozinha** (lê diretamente o player HTML5 do YouTube Music, legendas/CC nativas e busca letras sincronizadas no LRCLIB em segundo plano — **sem precisar do Better Lyrics**!).
@@ -53,6 +58,9 @@ Todas as mudanças notáveis do **Lumina Studio** (by `lzteamproject`) e do wall
 - **Barra de progresso do Catálogo Windhawk:** corrigido o `ControlTemplate` dos botões `Pill`/`PillTonal` para exibir a barra azul animada e porcentagem real (`Baixando %` → `Compilando %` → `Instalado ✓`).
 - **Contraste no modo escuro:** corrigidos `ComboBox` e seleções laterais no Editor PulseLyrics e Windhawk para leitura nítida em qualquer tema.
 - **Verificador de atualizações blindado:** adicionado fallback público sem rate-limit caso a API REST do GitHub retorne `403`.
+- **Catálogo Windhawk sincronizado em tempo real:** corrigida atualização instantânea do status `● Instalado` / `Desinstalar` ao instalar ou remover mods pelo app ou pelo Windhawk oficial (padrão e portátil).
+- **Sincronização silenciosa dos 62 Mods Padrão com barra de progresso no botão:** ocultada a janela preta do PowerShell e corrigido o escape de aspas do `clang++` em múltiplos núcleos (`RunspacePool`), garantindo compilação e aplicação 100% confiáveis em qualquer PC.
+- **Layout Single-Monitor padrão no PulseLyrics & Detecção universal do Wallpaper Engine:** corrigido layout padrão do PulseLyrics para monitor único (`layoutmode: single`) evitando cortes em outros monitores, e adicionada detecção automática do Wallpaper Engine em qualquer disco/biblioteca da Steam para exibir sempre o card **Estúdio PulseLyrics**.
 
 ---
 

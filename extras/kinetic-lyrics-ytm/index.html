@@ -2283,9 +2283,8 @@ function calcSync(){
 }
 
 /* ---------- display roles ---------- */
-S.role='main';S.showInfo=true;S.layoutMode='multi';S.debug=false;
-// your desk: portrait on the left, two 3440x1440 stacked on the right (3 = main)
-S.monitors='1440x2560@0,636; 3440x1440@1440,0; 3440x1440@1440,1440:main';
+S.role='main';S.showInfo=true;S.layoutMode='single';S.debug=false;
+S.monitors='';
 const ROLE={screen:'screen',main:'main',feed:'ribbon',ribbon:'ribbon',portrait:'ribbon',side:'echo',echo:'echo',off:'off'};
 function parseMonitors(str){
   return String(str??'').split(/[;\n]/).map(x=>x.trim()).filter(Boolean).map(x=>{
@@ -4658,7 +4657,7 @@ try{if(p.ccfallback!==undefined){const nv=!!p.ccfallback.value;if(nv!==S.ccFallb
   try{if(p.hudlift)root.style.setProperty('--hudlift',Math.max(0,Math.min(.3,(+p.hudlift.value||0)/100)))}catch(e){}
   try{if(p.bgcolor){const c=String(p.bgcolor.value).split(/\s+/).map(v=>Math.round(Math.max(0,Math.min(1,+v||0))*255));if(c.length>=3)root.style.setProperty('--bgc',`rgb(${c[0]},${c[1]},${c[2]})`)}}catch(e){}
   try{if(p.layoutmode){S.layoutMode=p.layoutmode.value;re=true}}catch(e){}
-  try{if(p.monitors&&p.monitors.value){S.monitors=p.monitors.value;re=true}}catch(e){}
+  try{if(p.monitors!=null&&typeof p.monitors.value==='string'){S.monitors=p.monitors.value;re=true}}catch(e){}
   try{if(p.showscreens){S.debug=p.showscreens.value;re=true}}catch(e){}
   try{if(p.role){S.role=ROLE[p.role.value]||'main';re=true}}catch(e){}
   if(re)try{layout()}catch(e){}

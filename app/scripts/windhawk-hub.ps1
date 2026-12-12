@@ -7,6 +7,85 @@ $script:WhSrcDir      = 'C:\ProgramData\Windhawk\ModsSource'
 $script:WhExe         = 'C:\Program Files\Windhawk\windhawk.exe'
 $script:WhActFile     = 'C:\ProgramData\MonetIconPack\cache\wh-action.json'
 
+function Resolve-WindhawkPaths {
+    # Detecta instalação padrão (Program Files + HKLM) e portátil/usuário (windhawk.ini / HKCU / LocalAppData)
+    $exeCands = @()
+    $runProc = Get-Process -Name 'windhawk' -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($runProc -and $runProc.Path) { $exeCands += $runProc.Path }
+    foreach ($uk in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Windhawk', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Windhawk', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Windhawk')) {
+        $il = (Get-ItemProperty $uk -Name InstallLocation -ErrorAction SilentlyContinue).InstallLocation
+        if ($il) { $exeCands += (Join-Path $il.Trim('"') 'windhawk.exe') }
+    }
+    $exeCands += @(
+        'C:\Program Files\Windhawk\windhawk.exe',
+        'C:\Program Files (x86)\Windhawk\windhawk.exe',
+        "$env:LOCALAPPDATA\Programs\Windhawk\windhawk.exe",
+        "$env:LOCALAPPDATA\Windhawk\windhawk.exe"
+    )
+    $foundExe = $exeCands | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+    if ($foundExe) { $script:WhExe = $foundExe }
+
+    $iniPath = if ($foundExe) { Join-Path (Split-Path $foundExe) 'windhawk.ini' } else { 'C:\Program Files\Windhawk\windhawk.ini' }
+    if (Test-Path $iniPath) {
+        try {
+            $iniRaw = Get-Content -Raw $iniPath -Encoding UTF8
+            $whRoot = Split-Path $iniPath
+            if ($iniRaw -match '(?m)^AppDataPath=(.+)$') {
+                $ad = [Environment]::ExpandEnvironmentVariables($Matches[1].Trim().Trim('"'))
+                if (-not [IO.Path]::IsPathRooted($ad)) { $ad = [IO.Path]::GetFullPath((Join-Path $whRoot $ad)) }
+                $candSrc = Join-Path $ad 'ModsSource'
+                if (Test-Path $candSrc) { $script:WhSrcDir = $candSrc }
+            }
+            if ($iniRaw -match '(?m)^RegistryKey=(.+)$') {
+                $rk = $Matches[1].Trim() -replace '^HKEY_CURRENT_USER', 'HKCU:' -replace '^HKCU\\', 'HKCU:\' -replace '^HKEY_LOCAL_MACHINE', 'HKLM:' -replace '^HKLM\\', 'HKLM:\'
+                if ($rk -match '^HK(CU|LM):') {
+                    $candMods = Join-Path $rk 'Engine\Mods'
+                    if (Test-Path $candMods) {
+                        $script:WhModsReg = $candMods
+                        $script:WhEngReg  = Join-Path $rk 'Engine\Settings'
+                    }
+                }
+            }
+        } catch {}
+    }
+    if (-not (Test-Path $script:WhModsReg) -and (Test-Path 'HKCU:\Software\Windhawk\Engine\Mods')) {
+        $script:WhModsReg = 'HKCU:\Software\Windhawk\Engine\Mods'
+        $script:WhEngReg  = 'HKCU:\Software\Windhawk\Engine\Settings'
+    }
+}
+Resolve-WindhawkPaths
+
+function Get-WindhawkInstalledIdsSet {
+    Resolve-WindhawkPaths
+    $set = @{}
+    foreach ($rp in @($script:WhModsReg, 'HKLM:\SOFTWARE\Windhawk\Engine\Mods', 'HKCU:\Software\Windhawk\Engine\Mods')) {
+        if ($rp -and (Test-Path $rp)) {
+            Get-ChildItem $rp -ErrorAction SilentlyContinue | ForEach-Object { $set[$_.PSChildName.ToLowerInvariant()] = $true }
+        }
+    }
+    $portIniDir = if ($script:WhSrcDir) { Join-Path (Split-Path $script:WhSrcDir) 'Engine\Mods' } else { '' }
+    if ($portIniDir -and (Test-Path $portIniDir)) {
+        Get-ChildItem $portIniDir -Filter '*.ini' -File -ErrorAction SilentlyContinue | ForEach-Object { $set[$_.BaseName.ToLowerInvariant()] = $true }
+    }
+    return $set
+}
+
+function Sync-WindhawkCatalogInstalledState($catalogItems) {
+    if (-not $catalogItems) { return $false }
+    $ins = Get-WindhawkInstalledIdsSet
+    $changed = $false
+    foreach ($it in $catalogItems) {
+        if ($it -and $it.Id) {
+            $nowIns = $ins.ContainsKey("$($it.Id)".ToLowerInvariant())
+            if ([bool]$it.Installed -ne $nowIns) {
+                $it.Installed = $nowIns
+                $changed = $true
+            }
+        }
+    }
+    return $changed
+}
+
 function Get-WindhawkModMeta([string]$modId) {
     $src = Join-Path $script:WhSrcDir "$modId.wh.cpp"
     $meta = @{ Name = $modId; Desc = ''; Author = ''; PreviewUrl = '' }
@@ -295,10 +374,7 @@ function Get-WindhawkCatalog([switch]$ForceRefresh) {
     }
     try {
         $raw = [IO.File]::ReadAllText($cachePath) | ConvertFrom-Json
-        $installed = @{}
-        if (Test-Path $script:WhModsReg) {
-            Get-ChildItem $script:WhModsReg -ErrorAction SilentlyContinue | ForEach-Object { $installed[$_.PSChildName] = $true }
-        }
+        $installed = Get-WindhawkInstalledIdsSet
         $list = New-Object System.Collections.Generic.List[object]
         foreach ($prop in $raw.mods.PSObject.Properties) {
             $id = $prop.Name
@@ -312,7 +388,7 @@ function Get-WindhawkCatalog([switch]$ForceRefresh) {
                 Version   = if ($m.version) { "$($m.version)" } else { '1.0' }
                 Users     = if ($d.users) { [int]$d.users } else { 0 }
                 Rating    = if ($d.rating) { [math]::Round(([double]$d.rating / 2.0), 1) } else { 0 }
-                Installed = $installed.ContainsKey($id)
+                Installed = $installed.ContainsKey($id.ToLowerInvariant())
             })
         }
         return @($list | Sort-Object Users -Descending)

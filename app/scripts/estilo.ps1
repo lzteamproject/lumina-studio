@@ -46,32 +46,91 @@ function Read-Config {
 function Save-Config { $script:cfg | ConvertTo-Json -Depth 4 | Set-Content $cfgPath -Encoding UTF8; Show-ApplyingStatus }
 $cfg = Read-Config
 
-# ---------------- Wallpaper Engine ----------------
-$weDir = @('C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine') +
-         (Get-PSDrive -PSProvider FileSystem | ForEach-Object { Join-Path $_.Root 'SteamLibrary\steamapps\common\wallpaper_engine' }) |
-         Where-Object { Test-Path (Join-Path $_ 'config.json') } | Select-Object -First 1
+# ---------------- Wallpaper Engine (detecção universal em qualquer disco / SteamLibrary) ----------------
+. (Join-Path $PSScriptRoot 'estilo-helpers.ps1')
+$weDir = Resolve-WallpaperEngineDir
+if ($weDir) { [void](Ensure-PulseLyricsInstalled $weDir) }
 $weExe = if ($weDir) { @('wallpaper64.exe', 'wallpaper32.exe') | ForEach-Object { Join-Path $weDir $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1 }
 
 function Get-WECurrent {
-    if (-not $weDir) { return $null }
-    $raw = Get-Content (Join-Path $weDir 'config.json') -Raw
-    $m = [regex]::Match($raw, '"selectedwallpapers"\s*:\s*\{.*?"file"\s*:\s*"([^"]+)"', 'Singleline')
-    if ($m.Success) { $m.Groups[1].Value -replace '/', '\' } else { $null }
+    if (-not $script:weDir) { $script:weDir = Resolve-WallpaperEngineDir }
+    if (-not $script:weDir) { return $null }
+    $cfgFile = Join-Path $script:weDir 'config.json'
+    if (-not (Test-Path $cfgFile)) { return $null }
+    try {
+        $raw = [IO.File]::ReadAllText($cfgFile)
+        try {
+            $j = $raw | ConvertFrom-Json
+            $uBlocks = New-Object System.Collections.Generic.List[object]
+            if ($env:USERNAME -and $j.PSObject.Properties[$env:USERNAME]) { $uBlocks.Add($j.PSObject.Properties[$env:USERNAME].Value) }
+            foreach ($pr in $j.PSObject.Properties) {
+                if ($pr.Name -ne '?installdirectory' -and $pr.Name -ne $env:USERNAME -and $pr.Value) { $uBlocks.Add($pr.Value) }
+            }
+            $firstFound = $null
+            foreach ($ub in $uBlocks) {
+                $sw = $ub.general.wallpaperconfig.selectedwallpapers
+                if (-not $sw) { continue }
+                foreach ($mp in $sw.PSObject.Properties) {
+                    $f = "$($mp.Value.file)"
+                    if ($f) {
+                        $norm = $f -replace '/', '\'
+                        if (-not $firstFound) { $firstFound = $norm }
+                        if (Test-IsPulseLyricsWallpaper $norm) { return $norm }
+                    }
+                }
+            }
+            if ($firstFound) { return $firstFound }
+        } catch {}
+        $ms = [regex]::Matches($raw, '"selectedwallpapers"\s*:\s*\{(.*?)\}\s*(?:,|\})', 'Singleline')
+        $fallback = $null
+        foreach ($blk in $ms) {
+            foreach ($fm in [regex]::Matches($blk.Groups[1].Value, '"file"\s*:\s*"([^"]+)"')) {
+                $p = ($fm.Groups[1].Value -replace '\\\\', '\') -replace '/', '\'
+                if (-not $fallback) { $fallback = $p }
+                if (Test-IsPulseLyricsWallpaper $p) { return $p }
+            }
+        }
+        return $fallback
+    } catch { return $null }
 }
 function Get-WEList {
-    $roots = @()
-    $vdf = 'C:\Program Files (x86)\Steam\steamapps\libraryfolders.vdf'
-    if (Test-Path $vdf) {
-        $roots += Select-String -Path $vdf -Pattern '"path"\s+"([^"]+)"' | ForEach-Object { (($_.Matches[0].Groups[1].Value) -replace '\\\\', '\') + '\steamapps\workshop\content\431960' }
+    if (-not $script:weDir) { $script:weDir = Resolve-WallpaperEngineDir }
+    if ($script:weDir) { [void](Ensure-PulseLyricsInstalled $script:weDir) }
+    $roots = New-Object System.Collections.Generic.List[string]
+    $vdfCands = New-Object System.Collections.Generic.List[string]
+    $vdfCands.Add('C:\Program Files (x86)\Steam\steamapps\libraryfolders.vdf')
+    foreach ($rk in @('HKCU:\Software\Valve\Steam', 'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam')) {
+        foreach ($prop in @('SteamPath', 'InstallPath')) {
+            $sp = (Get-ItemProperty $rk -Name $prop -ErrorAction SilentlyContinue).$prop
+            if ($sp) { $vdfCands.Add((Join-Path (($sp -replace '/', '\').TrimEnd('\')) 'steamapps\libraryfolders.vdf')) }
+        }
     }
-    if ($weDir) { $roots += (Join-Path $weDir 'projects\myprojects'), (Join-Path $weDir 'projects\defaultprojects') }
-    foreach ($r in $roots | Where-Object { Test-Path $_ }) {
-        foreach ($d in Get-ChildItem $r -Directory) {
+    if ($script:weDir) {
+        $steamApps = Split-Path (Split-Path $script:weDir)
+        if ($steamApps) {
+            $vdfCands.Add((Join-Path $steamApps 'libraryfolders.vdf'))
+            $roots.Add((Join-Path $steamApps 'workshop\content\431960'))
+        }
+    }
+    foreach ($vdf in ($vdfCands | Select-Object -Unique)) {
+        if ($vdf -and (Test-Path $vdf)) {
+            Select-String -Path $vdf -Pattern '"path"\s+"([^"]+)"' -ErrorAction SilentlyContinue | ForEach-Object {
+                $lp = (($_.Matches[0].Groups[1].Value) -replace '\\\\', '\').TrimEnd('\')
+                $roots.Add((Join-Path $lp 'steamapps\workshop\content\431960'))
+            }
+        }
+    }
+    if ($script:weDir) {
+        $roots.Add((Join-Path $script:weDir 'projects\myprojects'))
+        $roots.Add((Join-Path $script:weDir 'projects\defaultprojects'))
+    }
+    foreach ($r in ($roots | Select-Object -Unique | Where-Object { Test-Path $_ })) {
+        foreach ($d in Get-ChildItem $r -Directory -ErrorAction SilentlyContinue) {
             $pj = Join-Path $d.FullName 'project.json'
             if (-not (Test-Path $pj)) { continue }
             try { $p = Get-Content $pj -Raw -Encoding UTF8 | ConvertFrom-Json } catch { continue }
             $prev = if ($p.preview) { Join-Path $d.FullName $p.preview } else { $null }
-            [pscustomobject]@{ Title = $p.title; Preview = $prev; Project = $pj; File = (Join-Path $d.FullName $p.file); Type = $p.type }
+            [pscustomobject]@{ Title = $p.title; Preview = $prev; Project = $pj; File = $(if ($p.file) { Join-Path $d.FullName $p.file } else { $pj }); Type = $p.type }
         }
     }
 }
@@ -95,10 +154,10 @@ function Get-CurrentWallpaperImage {
 # ---------------- paleta (a mesma da barra, menu, notificações e janelas) ----------------
 . (Join-Path $PSScriptRoot 'monet-paleta.ps1')
 . (Join-Path $PSScriptRoot 'cursores.ps1')
-. (Join-Path $PSScriptRoot 'estilo-helpers.ps1')
 . (Join-Path $PSScriptRoot 'audio-fx.ps1')
 . (Join-Path $PSScriptRoot 'sound-library.ps1')
 . (Join-Path $PSScriptRoot 'pulse-labels.ps1')
+. (Join-Path $PSScriptRoot 'troubleshooter.ps1')
 . (Join-Path $PSScriptRoot 'device-care.ps1')
 . (Join-Path $PSScriptRoot 'windhawk-hub.ps1')
 . (Join-Path $PSScriptRoot 'deps-updater.ps1')
@@ -344,6 +403,7 @@ function Get-Seed {
             <RadioButton x:Name="TabWindhawk" Style="{StaticResource Tab}" Tag="&#xE90F;" Content="Windhawk" ToolTip="Windhawk Hub" GroupName="t"/>
             <RadioButton x:Name="TabFont"     Style="{StaticResource Tab}" Tag="&#xE8D2;" Content="Fonte e cursor" ToolTip="Fonte e cursor" GroupName="t"/>
             <RadioButton x:Name="TabThemes" Style="{StaticResource Tab}" Tag="&#xE771;" Content="Temas e Backups" ToolTip="Temas e Backups" GroupName="t"/>
+            <RadioButton x:Name="TabFix"    Style="{StaticResource Tab}" Tag="&#xEBE8;" Content="Correção de Bugs" ToolTip="Diagnóstico e Correção Automática de Bugs" GroupName="t"/>
             <RadioButton x:Name="TabDeps"   Style="{StaticResource Tab}" Tag="&#xE946;" Content="Sobre" ToolTip="Sobre o Lumina Studio" GroupName="t"/>
           </StackPanel>
         </ScrollViewer>
@@ -1517,6 +1577,80 @@ function Get-Seed {
           </Border>
         </StackPanel>
       </ScrollViewer>
+
+      <!-- Aba Correção de Bugs (Diagnóstico Automático + Reparo em 1 Clique para qualquer Build do Windows 11) -->
+      <ScrollViewer x:Name="PageFix" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+        <StackPanel Margin="0,0,6,0">
+          <Border CornerRadius="26" Background="{DynamicResource SurfaceHigh}" Padding="20,16" Margin="0,4,0,12">
+            <StackPanel>
+              <Grid>
+                <StackPanel>
+                  <TextBlock x:Name="TxtFixTitle" Text="Central de Diagnóstico &amp; Correção Automática" FontSize="17.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
+                  <TextBlock x:Name="TxtFixBuild" Text="Analisando versão do Windows 11, permissões UWP, símbolos PDB e Windhawk…" FontSize="12.5" Margin="0,3,0,0" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap"/>
+                </StackPanel>
+                <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                  <Button x:Name="BtnFixRescan" Style="{StaticResource PillTonal}" Content="Reanalisar" Margin="0,0,8,0"/>
+                  <Button x:Name="BtnFixAll" Style="{StaticResource Pill}" Content="⚡ Reparar Tudo (1 Clique)"/>
+                </WrapPanel>
+              </Grid>
+              <WrapPanel x:Name="FixChipsWrap" Margin="0,12,0,6"/>
+              <Border x:Name="FixIssuesBox" CornerRadius="16" Background="{DynamicResource Surface}" Padding="14,10" Margin="0,4,0,0">
+                <TextBlock x:Name="TxtFixIssues" Text="Verificando subsistemas…" FontSize="12.5" Foreground="{DynamicResource OnSurface}" TextWrapping="Wrap"/>
+              </Border>
+            </StackPanel>
+          </Border>
+
+          <UniformGrid x:Name="FixGrid" Columns="2" Margin="0,0,0,16">
+            <Border CornerRadius="22" Background="{DynamicResource SurfaceHigh}" Padding="18,14" Margin="0,0,6,12">
+              <StackPanel>
+                <TextBlock Text="1. Temas do Windhawk não aplicam" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
+                <TextBlock Text="Corrige permissões UWP (ALL APPLICATION PACKAGES), ativa Transparência, habilita injeção no DWM (dwm.exe) e reinicia os processos XAML do Windows 11." FontSize="12" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                <Button x:Name="BtnFixThemes" Style="{StaticResource Pill}" Content="Corrigir Temas &amp; Permissões" HorizontalAlignment="Left"/>
+              </StackPanel>
+            </Border>
+
+            <Border CornerRadius="22" Background="{DynamicResource SurfaceHigh}" Padding="18,14" Margin="6,0,0,12">
+              <StackPanel>
+                <TextBlock Text="2. Símbolos PDB (Outras versões do Win11)" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
+                <TextBlock Text="Em builds diferentes (22H2, 23H2, 24H2, 25H2), o Windhawk precisa baixar os PDBs da Microsoft. Limpa símbolos travados e força novo download." FontSize="12" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                <Button x:Name="BtnFixSymbols" Style="{StaticResource PillTonal}" Content="Limpar &amp; Rebaixar Símbolos PDB" HorizontalAlignment="Left"/>
+              </StackPanel>
+            </Border>
+
+            <Border CornerRadius="22" Background="{DynamicResource SurfaceHigh}" Padding="18,14" Margin="0,0,6,12">
+              <StackPanel>
+                <TextBlock Text="3. Recompilar 62 Mods + Micro-Ajustes" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
+                <TextBlock Text="Recompila do zero todas as DLLs (64-bit e 32-bit) para o Windows deste PC e reaplica todos os 62 mods com os micro-ajustes do Perfil Padrão." FontSize="12" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                <Button x:Name="BtnFixRecompile" Style="{StaticResource PillTonal}" Content="Recompilar &amp; Restaurar 62 Mods" HorizontalAlignment="Left"/>
+              </StackPanel>
+            </Border>
+
+            <Border CornerRadius="22" Background="{DynamicResource SurfaceHigh}" Padding="18,14" Margin="6,0,0,12">
+              <StackPanel>
+                <TextBlock Text="4. Reiniciar Dock, Menu Iniciar &amp; Pesquisa" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
+                <TextBlock Text="Destrava barra de tarefas desalinhada, menu iniciar ou central de notificações reiniciando Explorer e hosts XAML sem reiniciar o PC." FontSize="12" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                <Button x:Name="BtnFixShell" Style="{StaticResource PillTonal}" Content="Reiniciar Shell XAML Agora" HorizontalAlignment="Left"/>
+              </StackPanel>
+            </Border>
+
+            <Border CornerRadius="22" Background="{DynamicResource SurfaceHigh}" Padding="18,14" Margin="0,0,6,12">
+              <StackPanel>
+                <TextBlock Text="5. Remover Conflitos de Barra de Tarefas" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
+                <TextBlock Text="Programas como TranslucentTB, RoundedTB, ExplorerPatcher ou StartAllBack bloqueiam os Stylers do Windhawk. Encerra conflitos ativos." FontSize="12" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                <Button x:Name="BtnFixConflicts" Style="{StaticResource PillTonal}" Content="Encerrar Conflitos Ativos" HorizontalAlignment="Left"/>
+              </StackPanel>
+            </Border>
+
+            <Border CornerRadius="22" Background="{DynamicResource SurfaceHigh}" Padding="18,14" Margin="6,0,0,12">
+              <StackPanel>
+                <TextBlock Text="6. Reparar Bridge YouTube Music &amp; Áudio FX" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
+                <TextBlock Text="Reinicia o KineticLyricsBridge.exe na porta 38372 e regrava os filtros balanceados (L+R) do Equalizer APO." FontSize="12" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                <Button x:Name="BtnFixBridge" Style="{StaticResource PillTonal}" Content="Reparar Bridge &amp; Áudio FX" HorizontalAlignment="Left"/>
+              </StackPanel>
+            </Border>
+          </UniformGrid>
+        </StackPanel>
+      </ScrollViewer>
       </Grid>
 
       <!-- Feedback limpo flutuante (apenas "Aplicando…" com spinner ou "✓ Aplicado", sem logs desnecessários) -->
@@ -2374,10 +2508,16 @@ function New-WallCard($title, $imgPath, $tag, $selected) {
     $card
 }
 function Set-WEWallpaper($proj) {
-    if (-not $weExe) { Set-Status 'Wallpaper Engine não encontrado.'; return }
-    Start-Process $weExe -ArgumentList '-control', 'openWallpaper', '-file', "`"$proj`""
+    if (-not $script:weDir) { $script:weDir = Resolve-WallpaperEngineDir }
+    if (-not $script:weExe -and $script:weDir) {
+        $script:weExe = @('wallpaper64.exe', 'wallpaper32.exe') | ForEach-Object { Join-Path $script:weDir $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
+    }
+    if (-not $script:weExe) { Set-Status 'Wallpaper Engine não encontrado.'; return }
+    Start-Process $script:weExe -ArgumentList '-control', 'openWallpaper', '-file', "`"$proj`"" -WindowStyle Hidden
     $script:curWE = $proj
-    $script:cfg.fontePapel = 'we'; $script:cfg.weArquivo = $proj; $script:cfg.fonteCor = 'auto'
+    $script:cfg.fontePapel = 'we'; $script:cfg.weArquivo = $proj
+    if (-not $script:cfg.fonteCor) { $script:cfg.fonteCor = 'auto' }
+    if (Test-IsPulseLyricsWallpaper $proj) { Ensure-KineticBridgeRunning }
     Save-Config
     Update-WallPerf
     $script:later.Start()
@@ -2427,7 +2567,7 @@ $later = New-Object Windows.Threading.DispatcherTimer; $later.Interval = [TimeSp
 $later.Add_Tick({ $script:later.Stop(); Refresh-All })
 
 # ---------------- eventos + navegação preditiva Material 3 Expressive ----------------
-$tabs = [ordered]@{ TabWall = 'PageWall'; TabColor = 'PageColor'; TabIcons = 'PageIcons'; TabUi = 'PageUi'; TabAudio = 'PageAudio'; TabCare = 'PageCare'; TabWindhawk = 'PageWindhawk'; TabFont = 'PageFont'; TabThemes = 'PageThemes'; TabDeps = 'PageDeps' }
+$tabs = [ordered]@{ TabWall = 'PageWall'; TabColor = 'PageColor'; TabIcons = 'PageIcons'; TabUi = 'PageUi'; TabAudio = 'PageAudio'; TabCare = 'PageCare'; TabWindhawk = 'PageWindhawk'; TabFont = 'PageFont'; TabThemes = 'PageThemes'; TabFix = 'PageFix'; TabDeps = 'PageDeps' }
 $tabOrder = @($tabs.Keys)
 $script:lastTabIdx = 0
 
@@ -2486,6 +2626,7 @@ $tabHandler = {
         'TabWindhawk' { Update-WindhawkTab }
         'TabFont'     { Update-Cursors; if ($ui.FontList.Items.Count -eq 0) { $win.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Background, [Action]{ Load-Fonts }) | Out-Null } }
         'TabThemes' { Update-Themes; $win.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Background, [Action]{ Update-Backups }) | Out-Null }
+        'TabFix'    { Update-FixTab }
         'TabDeps'   { Update-DepsTab }
     }
 }
@@ -2610,18 +2751,20 @@ function Get-KineticPerfProfile {
 function Test-KineticLyricsActive {
     if ($cfg.fontePapel -in @('windows', 'estatico')) { return $false }
     $cur = if ($script:curWE) { "$($script:curWE)" } else { "$(Get-WECurrent)" }
-    if ($cur) { return ($cur -like '*kinetic_lyrics_ytm*') }
-    if ($cfg.weArquivo) { return ("$($cfg.weArquivo)" -like '*kinetic_lyrics_ytm*') }
+    if ($cur) { return (Test-IsPulseLyricsWallpaper $cur) }
+    if ($cfg.weArquivo) { return (Test-IsPulseLyricsWallpaper "$($cfg.weArquivo)") }
     return $false
 }
 function Update-WallPerf {
     # Carrega preview GIF animado do card recomendado PulseLyrics
     if (-not $script:pulseGifBound) {
-        $covCands = @(
-            'C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine\projects\myprojects\kinetic_lyrics_ytm\preview.gif',
-            'C:\ProgramData\MonetIconPack\extras\kinetic-lyrics-ytm\preview.gif'
+        $covCands = @()
+        if ($script:weDir) { $covCands += (Join-Path $script:weDir 'projects\myprojects\kinetic_lyrics_ytm\preview.gif') }
+        $covCands += @(
+            'C:\ProgramData\MonetIconPack\extras\kinetic-lyrics-ytm\preview.gif',
+            'C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine\projects\myprojects\kinetic_lyrics_ytm\preview.gif'
         )
-        $cov = $covCands | Where-Object { Test-Path $_ } | Select-Object -First 1
+        $cov = $covCands | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
         if ($cov) {
             try {
                 if (Register-AnimatedGif $ui.ImgPulseCover $cov 'pulse') { $script:pulseGifBound = $true }
@@ -3132,15 +3275,18 @@ $ui.BtnSndSiteMixkit.Add_Click({ Start-Process 'https://mixkit.co/free-sound-eff
 $script:pulseEd = @{}
 function Show-PulseLyricsAllSettingsDialog {
     $weCfgPath = Get-WEConfigPath
-    $weDir = if ($weCfgPath) { Split-Path $weCfgPath } else { 'C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine' }
-    $projPath = Join-Path $weDir 'projects\myprojects\kinetic_lyrics_ytm\project.json'
+    $curWeDir  = if ($weCfgPath) { Split-Path $weCfgPath } else { Resolve-WallpaperEngineDir }
+    $projPath  = if ($curWeDir) { Ensure-PulseLyricsInstalled $curWeDir } else { $null }
+    if (-not $projPath -or -not (Test-Path $projPath)) {
+        $projPath = 'C:\ProgramData\MonetIconPack\extras\kinetic-lyrics-ytm\project.json'
+    }
     if (-not (Test-Path $projPath)) {
-        Set-Status 'project.json do PulseLyrics não encontrado na pasta do Wallpaper Engine.'
+        Set-Status 'project.json do PulseLyrics não encontrado.'
         return
     }
     try { $proj = Get-Content -Raw $projPath -Encoding UTF8 | ConvertFrom-Json } catch { Set-Status 'Erro ao ler project.json do PulseLyrics.'; return }
 
-    # Carrega valores atuais salvos no config.json do Wallpaper Engine (se houver)
+    # Carrega valores atuais salvos no config.json do Wallpaper Engine (userproperties + wproperties)
     $savedVals = @{}
     if ($weCfgPath -and (Test-Path $weCfgPath)) {
         try {
@@ -3149,9 +3295,19 @@ function Show-PulseLyricsAllSettingsDialog {
                 $up = $uProp.Value.general.userproperties
                 if ($up) {
                     foreach ($wpKey in $up.PSObject.Properties) {
-                        if ($wpKey.Name -like '*kinetic_lyrics_ytm*') {
+                        if ($wpKey.Name -match '(?i)(kinetic[_-]?lyrics|pulselyrics)') {
                             foreach ($kv in $wpKey.Value.PSObject.Properties) {
                                 $savedVals[$kv.Name] = $kv.Value.value
+                            }
+                        }
+                    }
+                }
+                if ($uProp.Value.wproperties) {
+                    foreach ($wpKey in $uProp.Value.wproperties.PSObject.Properties) {
+                        if ($wpKey.Name -match '(?i)(kinetic[_-]?lyrics|pulselyrics)') {
+                            $monObj = if ($wpKey.Value.Monitor0) { $wpKey.Value.Monitor0 } else { ($wpKey.Value.PSObject.Properties | Select-Object -First 1).Value }
+                            if ($monObj) {
+                                foreach ($kv in $monObj.PSObject.Properties) { $savedVals[$kv.Name] = $kv.Value }
                             }
                         }
                     }
@@ -3754,7 +3910,7 @@ function Invoke-WhCatInstallOrRemove($modObj, $sourceBtn = $null) {
         if ([Windows.MessageBox]::Show("Desinstalar o mod '$($modObj.Name)' do Windhawk?", 'Desinstalar Mod', 'YesNo', 'Question') -ne 'Yes') { return }
         Show-ApplyingStatus "Removendo $($modObj.Name)…"
         if (Invoke-WindhawkAction @{ op = 'uninstallMod'; mod = $modObj.Id }) {
-            $script:whCatalogCache = @()
+            [void](Sync-WindhawkCatalogInstalledState $script:whCatalogCache)
             Update-WindhawkTab; Update-WindhawkCatalog
             Show-AppliedStatus "Mod '$($modObj.Name)' removido!"
         } else { Show-AppliedStatus 'Erro ao remover mod' }
@@ -3833,10 +3989,8 @@ function Invoke-WhCatInstallOrRemove($modObj, $sourceBtn = $null) {
             if ($res -like 'OK*') {
                 $c.Fill.Width = $c.BtnW
                 $c.Txt.Text = 'Instalado ✓'
-                $script:whCatalogCache = @()
+                [void](Sync-WindhawkCatalogInstalledState $script:whCatalogCache)
                 Update-WindhawkTab; Update-WindhawkCatalog
-                $updated = $script:whCatalogCache | Where-Object { $_.Id -eq $c.Mod.Id } | Select-Object -First 1
-                if ($updated) { Show-WhCatalogDetails $updated }
                 Show-AppliedStatus "Mod '$($c.Mod.Name)' instalado!"
             } else {
                 $c.Btn.Content = $c.Orig
@@ -3896,6 +4050,17 @@ function Update-WindhawkCatalog([switch]$Force) {
     if ($Force -or $script:whCatalogCache.Count -eq 0) {
         $ui.TxtWhCatInfo.Text = 'Baixando catálogo oficial do Windhawk…'
         $script:whCatalogCache = @(Get-WindhawkCatalog -ForceRefresh:$Force)
+    } else {
+        [void](Sync-WindhawkCatalogInstalledState $script:whCatalogCache)
+    }
+    if ($script:whCatSelectedMod) {
+        $selMatch = $script:whCatalogCache | Where-Object { $_.Id -eq $script:whCatSelectedMod.Id } | Select-Object -First 1
+        if ($selMatch) {
+            $script:whCatSelectedMod = $selMatch
+            $ui.TxtWhCatPropStatus.Text   = if ($selMatch.Installed) { '● Instalado' } else { '○ Disponível' }
+            $ui.BtnWhCatDetInstall.Content = if ($selMatch.Installed) { 'Desinstalar mod' } else { 'Baixar e Instalar' }
+            $ui.BtnWhCatDetInstall.Style   = if ($selMatch.Installed) { $win.Resources['PillTonal'] } else { $win.Resources['Pill'] }
+        }
     }
     $q = "$($ui.TxtWhCatSearch.Text)".Trim()
     $ui.WhCatalogList.Children.Clear()
@@ -4156,20 +4321,24 @@ $ui.BtnWhModeSimple.Add_Click({ Set-WhEditMode 'simple' })
 $ui.BtnWhModeAdv.Add_Click({    Set-WhEditMode 'adv' })
 
 $ui.BtnActivatePulse.Add_Click({
-    $proj = 'C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine\projects\myprojects\kinetic_lyrics_ytm\project.json'
-    if (Test-Path $proj) {
+    if (-not $script:weDir) { $script:weDir = Resolve-WallpaperEngineDir }
+    $proj = if ($script:weDir) { Ensure-PulseLyricsInstalled $script:weDir } else { $null }
+    if ($proj -and (Test-Path $proj)) {
+        $script:curWE = $proj
         $script:cfg.fontePapel = 'we'
         $script:cfg.weArquivo  = $proj
         Save-Config
         try {
-            $weExe = @('C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine\wallpaper64.exe','C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine\wallpaper32.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
-            if ($weExe) { Start-Process -FilePath $weExe -ArgumentList "-control openWallpaper -file `"$proj`"" -WindowStyle Hidden }
+            if (-not $script:weExe -and $script:weDir) {
+                $script:weExe = @('wallpaper64.exe','wallpaper32.exe') | ForEach-Object { Join-Path $script:weDir $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
+            }
+            if ($script:weExe) { Start-Process -FilePath $script:weExe -ArgumentList "-control openWallpaper -file `"$proj`"" -WindowStyle Hidden }
         } catch {}
         Ensure-KineticBridgeRunning
         Update-WallPerf; Update-Preview
         Show-AppliedStatus 'PulseLyrics ativado!'
     } else {
-        Show-AppliedStatus 'Instale o Wallpaper Engine + PulseLyrics na aba Atualizações'
+        Show-AppliedStatus 'Wallpaper Engine não encontrado neste PC. Instale o Wallpaper Engine na Steam.'
     }
 })
 
@@ -4325,23 +4494,127 @@ $ui.BtnWhAddExclude.Add_Click({
     Show-ApplyingStatus 'Aplicando…'
     if (Invoke-WindhawkAction @{ op = 'addExclude'; proc = $np }) { Update-WindhawkTab; Show-AppliedStatus 'Aplicado' }
 })
+$script:whSyncRunning = $false
 $ui.BtnWhSyncPreset.Add_Click({
+    if ($script:whSyncRunning) { return }
     $syncScript = Join-Path $PSScriptRoot 'windhawk-sync-preset.ps1'
     if (-not (Test-Path $syncScript)) { Set-Status 'Script windhawk-sync-preset.ps1 não encontrado.'; return }
-    Set-Status 'Iniciando download e compilação automática dos 62 mods padrão do Windhawk…'
+
+    $progFile = Join-Path $cache 'wh-sync-progress.txt'
+    $resFile  = Join-Path $cache 'wh-sync-result.txt'
+    New-Item -ItemType Directory -Force $cache | Out-Null
+    Remove-Item $progFile, $resFile -Force -ErrorAction SilentlyContinue
+
     $ps = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
+    $proc = $null
     try {
-        $p = Start-Process -FilePath $ps -ArgumentList "-STA -NoProfile -ExecutionPolicy Bypass -File `"$syncScript`" -BaseDir `"$base`"" -Verb RunAs -PassThru -WindowStyle Hidden
-        $p.WaitForExit()
-        Update-WindhawkTab
-        Set-Status 'Todos os 62 mods padrão do Windhawk foram sincronizados e aplicados!'
+        $proc = Start-Process -FilePath $ps -ArgumentList "-STA -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$syncScript`" -BaseDir `"$base`" -NoGui" -Verb RunAs -PassThru -WindowStyle Hidden
     } catch {
         Set-Status 'Sincronização cancelada pelo usuário (UAC).'
+        return
     }
+    if (-not $proc) { return }
+
+    $script:whSyncRunning = $true
+    Show-ApplyingStatus 'Sincronizando 62 mods padrão do Windhawk…'
+    $targetBtn = $ui.BtnWhSyncPreset
+    $origContent = $targetBtn.Content
+    $origPad     = $targetBtn.Padding
+    $origW       = $targetBtn.Width
+    $origBg      = $targetBtn.Background
+    $btnW        = [Math]::Max(215, [int]$targetBtn.ActualWidth)
+
+    $targetBtn.IsHitTestVisible = $false
+    $targetBtn.Padding = New-Object Windows.Thickness(0)
+    $targetBtn.Width   = $btnW
+    $targetBtn.Background = [Windows.Media.Brushes]::Transparent
+
+    $pGrid = New-Object Windows.Controls.Grid
+    $pGrid.Width = $btnW; $pGrid.Height = 32
+    $pTrack = New-Object Windows.Controls.Border
+    $pTrack.CornerRadius = New-Object Windows.CornerRadius(16)
+    $pTrack.Background = New-Object Windows.Media.SolidColorBrush([Windows.Media.Color]::FromRgb(28, 30, 42))
+    $pTrack.BorderBrush = $win.Resources['Primary']
+    $pTrack.BorderThickness = New-Object Windows.Thickness(1)
+    $pFill = New-Object Windows.Controls.Border
+    $pFill.CornerRadius = New-Object Windows.CornerRadius(16)
+    $pFill.HorizontalAlignment = 'Left'
+    $pFill.Width = 18
+    $pFill.Background = New-Object Windows.Media.SolidColorBrush([Windows.Media.Color]::FromRgb(76, 141, 246))
+    $pTxt = New-Object Windows.Controls.TextBlock
+    $pTxt.Text = 'Preparando 4%'
+    $pTxt.FontSize = 11.5; $pTxt.FontWeight = 'SemiBold'
+    $pTxt.Foreground = [Windows.Media.Brushes]::White
+    $pTxt.HorizontalAlignment = 'Center'; $pTxt.VerticalAlignment = 'Center'
+    [void]$pGrid.Children.Add($pTrack)
+    [void]$pGrid.Children.Add($pFill)
+    [void]$pGrid.Children.Add($pTxt)
+    $targetBtn.Content = $pGrid
+
+    $ctx = [pscustomobject]@{
+        Proc = $proc; Btn = $targetBtn; Orig = $origContent; OrigPad = $origPad; OrigW = $origW; OrigBg = $origBg; BtnW = $btnW
+        Fill = $pFill; Txt = $pTxt; ProgFile = $progFile; ResFile = $resFile; CurPct = 4.0; TargetPct = 8.0; Label = 'Sincronizando…'
+    }
+    $st = New-Object Windows.Threading.DispatcherTimer
+    $st.Interval = [TimeSpan]::FromMilliseconds(110)
+    $st.Tag = $ctx
+    $st.Add_Tick({
+        $c = $this.Tag
+        if (Test-Path $c.ProgFile) {
+            try {
+                $parts = ((Get-Content $c.ProgFile -Raw -Encoding UTF8).Trim()) -split '\|', 2
+                if ($parts.Count -ge 2) {
+                    $np = [double]$parts[0]
+                    if ($np -gt $c.TargetPct) { $c.TargetPct = $np }
+                    $c.Label = $parts[1]
+                }
+            } catch {}
+        }
+        if ($c.CurPct -lt $c.TargetPct) { $c.CurPct = [Math]::Min($c.TargetPct, $c.CurPct + 2.8) }
+        elseif ($c.CurPct -lt 92) { $c.CurPct += 0.25 }
+        $c.Fill.Width = [Math]::Max(18, ($c.BtnW * ($c.CurPct / 100.0)))
+        $shortLbl = if ($c.Label.Length -gt 24) { $c.Label.Substring(0, 23) + '…' } else { $c.Label }
+        $c.Txt.Text = "$shortLbl $([int]$c.CurPct)%"
+
+        if ($c.Proc.HasExited) {
+            $this.Stop()
+            $script:whSyncRunning = $false
+            $res = if (Test-Path $c.ResFile) { (Get-Content $c.ResFile -Raw -Encoding UTF8).Trim() } else { '' }
+            $c.Btn.IsHitTestVisible = $true
+            $c.Btn.Padding    = $c.OrigPad
+            $c.Btn.Width      = $c.OrigW
+            $c.Btn.Background = $c.OrigBg
+            $c.Btn.Content    = $c.Orig
+            Update-WindhawkTab
+            if ($script:whCatalogCache.Count -gt 0) {
+                [void](Sync-WindhawkCatalogInstalledState $script:whCatalogCache)
+                if ($script:whSubTab -eq 'catalog') { Update-WindhawkCatalog }
+            }
+            if ($res -like 'OK:*') {
+                $nums = ($res -replace '^OK:', '') -split '\|'
+                $appN = if ($nums.Count -ge 1) { $nums[0] } else { '62' }
+                Show-AppliedStatus "✓ $appN mods padrão sincronizados e ativados!"
+            } elseif ($res -like 'ERR:*') {
+                $errMsg = $res -replace '^ERR:', ''
+                [Windows.MessageBox]::Show("Não foi possível concluir a sincronização:`n$errMsg", 'Sincronizar Mods Windhawk', 'OK', 'Warning') | Out-Null
+                Show-AppliedStatus 'Falha ao sincronizar mods'
+            } else {
+                Show-AppliedStatus 'Mods padrão sincronizados!'
+            }
+        }
+    })
+    $st.Start()
 })
 $ui.BtnWhOpenApp.Add_Click({ [void](Open-WindhawkUI) })
 $ui.BtnWhCatalog.Add_Click({ Set-WhSubTab 'catalog'; Update-WindhawkCatalog })
-$ui.BtnWhRefresh.Add_Click({ Update-WindhawkTab; Show-AppliedStatus 'Aplicado' })
+$ui.BtnWhRefresh.Add_Click({
+    Update-WindhawkTab
+    if ($script:whCatalogCache.Count -gt 0) {
+        [void](Sync-WindhawkCatalogInstalledState $script:whCatalogCache)
+        if ($script:whSubTab -eq 'catalog') { Update-WindhawkCatalog }
+    }
+    Show-AppliedStatus 'Atualizado'
+})
 
 # ---------------- Dependências, Closed Captions & Auto-Updater GitHub ----------------
 $script:latestRelInfo = $null
@@ -4384,24 +4657,125 @@ $ui.BtnCareNetTurbo.Add_Click({      Show-ApplyingStatus 'Otimizando rede…';  
 $ui.BtnCareIntegrity.Add_Click({     $m = Invoke-CareSystemIntegrity; Show-AppliedStatus $m })
 $ui.BtnCareRestartAudio.Add_Click({  $m = Invoke-CareRestartAudio;    Show-AppliedStatus $m })
 
-# Padrão Oficial (Lumina Preset) & Criador de Novos Temas (Começar do Zero)
+# Padrão Oficial (Lumina Preset Completo: Config + PulseLyrics Micro-Ajustes + 62 Mods Windhawk) & Criador de Novos Temas
 $script:OfficialPresetPath = 'C:\ProgramData\MonetIconPack\presets\padrao-oficial.json'
 $ui.BtnUpdateOfficialPreset.Add_Click({
     New-Item -ItemType Directory -Force (Split-Path $script:OfficialPresetPath) | Out-Null
-    $script:cfg | ConvertTo-Json -Depth 6 | Set-Content $script:OfficialPresetPath -Encoding UTF8
-    Show-AppliedStatus 'Padrão Oficial atualizado com o estado atual!'
+    $snap = [ordered]@{}
+    foreach ($k in $script:cfg.Keys) {
+        if ($k -notin @('extPromptedOnce','ignorarAlertaWindhawk')) { $snap[$k] = $script:cfg[$k] }
+    }
+    if (Test-Path (Join-Path $base 'menu-tema-base.txt'))  { $snap['menuBaseTheme']  = (Get-Content -Raw (Join-Path $base 'menu-tema-base.txt')).Trim() }
+    if (Test-Path (Join-Path $base 'notif-tema-base.txt')) { $snap['notifBaseTheme'] = (Get-Content -Raw (Join-Path $base 'notif-tema-base.txt')).Trim() }
+    # Captura micro-ajustes atuais do PulseLyrics (sem caminhos pessoais)
+    try {
+        $wecP = Get-WEConfigPath
+        if ($wecP -and (Test-Path $wecP)) {
+            $wj = Get-Content -Raw $wecP -Encoding UTF8 | ConvertFrom-Json
+            foreach ($up in $wj.PSObject.Properties) {
+                if ($up.Value.wproperties) {
+                    foreach ($wk in $up.Value.wproperties.PSObject.Properties) {
+                        if ($wk.Name -match '(?i)(kinetic[_-]?lyrics|pulselyrics)') {
+                            $monObj = if ($wk.Value.Monitor0) { $wk.Value.Monitor0 } else { ($wk.Value.PSObject.Properties | Select-Object -First 1).Value }
+                            if ($monObj) {
+                                $pp = [ordered]@{}
+                                foreach ($kv in $monObj.PSObject.Properties) {
+                                    if ("$($kv.Value)" -notmatch 'Users[/\\]') { $pp[$kv.Name] = $kv.Value }
+                                }
+                                $snap['pulseProperties'] = $pp
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    } catch {}
+    $snap | ConvertTo-Json -Depth 6 | Set-Content $script:OfficialPresetPath -Encoding UTF8
+    Copy-Item $script:OfficialPresetPath (Join-Path $base 'presets\config.default.json') -Force -ErrorAction SilentlyContinue
+    Show-AppliedStatus 'Padrão Oficial atualizado com todos os seus micro-ajustes!'
 })
 $ui.BtnApplyOfficialPreset.Add_Click({
     if (-not (Test-Path $script:OfficialPresetPath)) { Show-AppliedStatus 'Preset Padrão Oficial não encontrado'; return }
     try {
         $p = Get-Content $script:OfficialPresetPath -Raw -Encoding UTF8 | ConvertFrom-Json
-        $h = @{}
-        foreach ($pr in $p.PSObject.Properties) { $h[$pr.Name] = $pr.Value }
+        $h = [ordered]@{}
+        foreach ($pr in $p.PSObject.Properties) {
+            if ($pr.Name -notin @('pulseProperties','menuBaseTheme','notifBaseTheme')) { $h[$pr.Name] = $pr.Value }
+        }
+        if ($p.menuBaseTheme)  { Set-Content (Join-Path $base 'menu-tema-base.txt')  "$($p.menuBaseTheme)"  -Encoding UTF8 }
+        if ($p.notifBaseTheme) { Set-Content (Join-Path $base 'notif-tema-base.txt') "$($p.notifBaseTheme)" -Encoding UTF8 }
         $script:cfg = $h
         Save-Config; Sync-Switches; Refresh-All
-        Show-AppliedStatus '★ Padrão Oficial (Lumina) restaurado!'
+        if ($p.pulseProperties) {
+            $ppHt = @{}
+            foreach ($kp in $p.pulseProperties.PSObject.Properties) { $ppHt[$kp.Name] = $kp.Value }
+            if ($ppHt.Count -gt 0) { [void](Send-KineticLiveConfig $ppHt) }
+        }
+        # Também sincroniza os 62 mods + micro-ajustes do Windhawk
+        $syncWh = Join-Path $PSScriptRoot 'windhawk-sync-preset.ps1'
+        if (Test-Path $syncWh) {
+            $psExe = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
+            try {
+                $prWh = Start-Process -FilePath $psExe -ArgumentList "-STA -NoProfile -ExecutionPolicy Bypass -File `"$syncWh`" -BaseDir `"$base`"" -Verb RunAs -PassThru -WindowStyle Hidden
+                $prWh.WaitForExit()
+            } catch {}
+        }
+        Show-AppliedStatus '★ Padrão Oficial completo (App + PulseLyrics + 62 Mods Windhawk) restaurado!'
     } catch { Show-AppliedStatus 'Erro ao restaurar Padrão Oficial' }
 })
+
+# ---------------- Aba Correção de Bugs (Diagnóstico & Reparo Automático) ----------------
+function Update-FixTab {
+    try {
+        $d = Get-LuminaBugDiagnostics
+        $ui.TxtFixBuild.Text = "$($d.Build) · $($d.InstalledMods)/62 mods instalados · $($d.PdbCount) símbolos PDB em cache"
+        $ui.FixChipsWrap.Children.Clear()
+
+        $badges = @(
+            @{ lbl = $(if ($d.WhServiceOk) { '✓ Windhawk Ativo' } else { '⚠ Windhawk Parado' }); ok = $d.WhServiceOk }
+            @{ lbl = $(if ($d.UwpAclOk) { '✓ Permissão UWP OK' } else { '⚠ Falta Permissão UWP' }); ok = $d.UwpAclOk }
+            @{ lbl = $(if ($d.DwmIncludeOk) { '✓ Injeção DWM OK' } else { '⚠ Falta DWM Include' }); ok = $d.DwmIncludeOk }
+            @{ lbl = $(if ($d.TransparencyOk) { '✓ Transparência Ativa' } else { '⚠ Transparência Off' }); ok = $d.TransparencyOk }
+            @{ lbl = $(if ($d.CorruptPdbs -eq 0 -and $d.PdbCount -gt 0) { "✓ Símbolos PDB ($($d.PdbCount))" } else { '⚠ Símbolos PDB Pendentes' }); ok = ($d.CorruptPdbs -eq 0 -and $d.PdbCount -gt 0) }
+            @{ lbl = $(if (-not $d.Conflicts) { '✓ Sem Conflitos' } else { "⚠ Conflito: $($d.Conflicts)" }); ok = (-not $d.Conflicts) }
+            @{ lbl = $(if ($d.BridgeOk) { '✓ Bridge 38372 OK' } else { '⚠ Bridge Parada' }); ok = $d.BridgeOk }
+        )
+        foreach ($bg in $badges) {
+            $bd = New-Object Windows.Controls.Border
+            $bd.CornerRadius = [Windows.CornerRadius]::new(14); $bd.Padding = Th '11,5,11,5'; $bd.Margin = Th '0,0,8,6'
+            $bd.Background = if ($bg.ok) { $win.Resources['SecondaryContainer'] } else { $win.Resources['Surface'] }
+            $tb = New-Object Windows.Controls.TextBlock; $tb.Text = $bg.lbl; $tb.FontSize = 11.5; $tb.FontWeight = 'SemiBold'
+            $tb.Foreground = if ($bg.ok) { $win.Resources['OnSecondaryContainer'] } else { $win.Resources['Primary'] }
+            $bd.Child = $tb
+            [void]$ui.FixChipsWrap.Children.Add($bd)
+        }
+
+        if ($d.Healthy) {
+            $ui.TxtFixIssues.Text = '✓ Nenhum problema detectado! Todos os serviços, permissões UWP, injeção DWM, símbolos PDB, 62 mods e Bridge estão funcionando perfeitamente.'
+        } else {
+            $ui.TxtFixIssues.Text = "Problemas detectados ($($d.Issues.Count)):`n• " + ($d.Issues -join "`n• ") + "`n`nDica: clique em '⚡ Reparar Tudo (1 Clique)' acima para corrigir automaticamente!"
+        }
+    } catch {
+        $ui.TxtFixIssues.Text = "Erro ao executar diagnóstico: $($_.Exception.Message)"
+    }
+}
+
+function Run-BugFixAction([string]$mode) {
+    Show-ApplyingStatus 'Reparando…'
+    [Windows.Forms.Application]::DoEvents()
+    $msg = Invoke-LuminaBugFix -mode $mode
+    Update-FixTab
+    Set-Status $msg
+}
+
+$ui.BtnFixRescan.Add_Click({ Update-FixTab; Show-AppliedStatus 'Diagnóstico atualizado' })
+$ui.BtnFixAll.Add_Click({ Run-BugFixAction 'all' })
+$ui.BtnFixThemes.Add_Click({ Run-BugFixAction 'themes' })
+$ui.BtnFixSymbols.Add_Click({ Run-BugFixAction 'symbols' })
+$ui.BtnFixRecompile.Add_Click({ Run-BugFixAction 'recompile' })
+$ui.BtnFixShell.Add_Click({ Run-BugFixAction 'shell' })
+$ui.BtnFixConflicts.Add_Click({ Run-BugFixAction 'conflicts' })
+$ui.BtnFixBridge.Add_Click({ Run-BugFixAction 'bridge' })
 $ui.BtnCreateNewTheme.Add_Click({
     Add-Type -AssemblyName Microsoft.VisualBasic
     $tName = [Microsoft.VisualBasic.Interaction]::InputBox('Nome do novo tema (os ajustes visuais serão resetados para você criar do zero; o Padrão Oficial continuará salvo):', 'Criar Novo Tema', 'Meu Tema Personalizado')
@@ -4429,7 +4803,10 @@ $ui.SwWEMusic.Add_Click({
     $on = [bool]$ui.SwWEMusic.IsChecked
     Set-CfgSafe 'weAudioAtivo' $on
     Save-Config
-    $exe = @('C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine\wallpaper64.exe','C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine\wallpaper32.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $script:weDir) { $script:weDir = Resolve-WallpaperEngineDir }
+    $exe = if ($script:weExe -and (Test-Path $script:weExe)) { $script:weExe } elseif ($script:weDir) {
+        @('wallpaper64.exe','wallpaper32.exe') | ForEach-Object { Join-Path $script:weDir $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
+    } else { $null }
     if ($exe) {
         $cmd = if ($on) { 'unmute' } else { 'mute' }
         Start-Process -FilePath $exe -ArgumentList "-control $cmd" -WindowStyle Hidden
@@ -4865,6 +5242,34 @@ function Test-FirstRunYtmExtensionPrompt {
 
 $task = try { $sch = New-Object -ComObject Schedule.Service; $sch.Connect(); $sch.GetFolder('\').GetTask('Monet Icon Pack') } catch { $null }
 Update-Theme
+$script:lastWinActivateTick = 0
+$win.Add_Activated({
+    $nowTick = [Environment]::TickCount
+    if (($nowTick - $script:lastWinActivateTick) -lt 1500) { return }
+    $script:lastWinActivateTick = $nowTick
+    try {
+        # 1) Detecta troca de papel de parede feita diretamente dentro do Wallpaper Engine
+        if ($script:cfg.fontePapel -notin @('windows', 'estatico')) {
+            $liveWE = Get-WECurrent
+            if ($liveWE -and $liveWE -ne $script:curWE) {
+                $script:curWE = $liveWE
+                if ($ui.PageWall.Visibility -eq 'Visible') { Update-WallPerf }
+            }
+        }
+        # 2) Detecta mods instalados/removidos diretamente no aplicativo oficial do Windhawk
+        if (-not $script:whSyncRunning -and $ui.PageWindhawk.Visibility -eq 'Visible') {
+            $catChanged = $false
+            if ($script:whCatalogCache -and $script:whCatalogCache.Count -gt 0) {
+                $catChanged = [bool](Sync-WindhawkCatalogInstalledState $script:whCatalogCache)
+            }
+            $insSet = Get-WindhawkInstalledIdsSet
+            if ($catChanged -or ($script:whModsCache -and $insSet.Count -ne $script:whModsCache.Count)) {
+                Update-WindhawkTab
+                if ($script:whSubTab -eq 'catalog') { Update-WindhawkCatalog }
+            }
+        }
+    } catch {}
+})
 $win.Add_ContentRendered({
     Update-ResponsiveLayout; Refresh-All; Load-Walls
     $win.Dispatcher.BeginInvoke([Action]{

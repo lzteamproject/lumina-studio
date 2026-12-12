@@ -32,17 +32,20 @@ try {
     Write-Warning "Backup/Ponto de restauração ignorado: $($_.Exception.Message)"
 }
 
-# 2. Permissões para o usuário padrão gravar config.json sem UAC
+# 2. Permissões para o usuário padrão + pacotes UWP (ALL APPLICATION PACKAGES = S-1-15-2-1, essencial para Barra de Tarefas/Menu Iniciar!)
 try {
-    & icacls.exe $BaseDir /grant '*S-1-5-32-545:(OI)(CI)M' /T /Q | Out-Null
+    & icacls.exe $BaseDir /grant '*S-1-5-32-545:(OI)(CI)M' /grant '*S-1-15-2-1:(OI)(CI)(RX)' /grant '*S-1-15-2-2:(OI)(CI)(RX)' /T /Q | Out-Null
 } catch {}
 
-# 3. Configuração inicial (preserva config.json se já existir)
+# 3. Configuração inicial + Temas Base do Padrão Oficial (Down Aero & Matter) + Transparência do Windows 11
 $cfgPath = Join-Path $BaseDir 'config.json'
 $defaultCfg = Join-Path $BaseDir 'presets\config.default.json'
 if (-not (Test-Path $cfgPath) -and (Test-Path $defaultCfg)) {
     Copy-Item $defaultCfg $cfgPath -Force
 }
+if (-not (Test-Path (Join-Path $BaseDir 'menu-tema-base.txt')))  { Set-Content (Join-Path $BaseDir 'menu-tema-base.txt')  'Down Aero' -Encoding UTF8 }
+if (-not (Test-Path (Join-Path $BaseDir 'notif-tema-base.txt'))) { Set-Content (Join-Path $BaseDir 'notif-tema-base.txt') 'Matter'    -Encoding UTF8 }
+try { Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name 'EnableTransparency' -Value 1 -Type DWord -ErrorAction SilentlyContinue } catch {}
 
 # 4. Atalho no Menu Iniciar (+ Área de Trabalho opcional) com AppUserModelID próprio
 $dest = Join-Path $BaseDir 'scripts'
@@ -146,15 +149,34 @@ if (Test-Path $bridgeExe) {
     }
 }
 
-# Detecta Wallpaper Engine em QUALQUER disco (C:..Z:) e instala PulseLyrics + ativa Media Integration
-$weRoots = @(
-    'C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine',
-    'C:\Program Files\Steam\steamapps\common\wallpaper_engine'
-) + (Get-PSDrive -PSProvider FileSystem | ForEach-Object {
-    Join-Path $_.Root 'SteamLibrary\steamapps\common\wallpaper_engine'
-    Join-Path $_.Root 'Steam\steamapps\common\wallpaper_engine'
-})
-$weBase = $weRoots | Where-Object { Test-Path (Join-Path $_ 'projects\myprojects') } | Select-Object -First 1
+# Detecta Wallpaper Engine em QUALQUER disco / SteamLibrary / processo ativo e instala PulseLyrics + ativa Media Integration
+$weCands = New-Object System.Collections.Generic.List[string]
+$weProc = Get-Process wallpaper64, wallpaper32 -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($weProc -and $weProc.Path) { $weCands.Add((Split-Path $weProc.Path)) }
+foreach ($rk in @('HKCU:\Software\Valve\Steam', 'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam')) {
+    foreach ($prop in @('SteamPath', 'InstallPath')) {
+        $sp = (Get-ItemProperty $rk -Name $prop -ErrorAction SilentlyContinue).$prop
+        if ($sp) {
+            $spNorm = ($sp -replace '/', '\').TrimEnd('\')
+            $weCands.Add((Join-Path $spNorm 'steamapps\common\wallpaper_engine'))
+            $vdf = Join-Path $spNorm 'steamapps\libraryfolders.vdf'
+            if (Test-Path $vdf) {
+                Select-String -Path $vdf -Pattern '"path"\s+"([^"]+)"' -ErrorAction SilentlyContinue | ForEach-Object {
+                    $lp = ($_.Matches[0].Groups[1].Value -replace '\\\\', '\').TrimEnd('\')
+                    $weCands.Add((Join-Path $lp 'steamapps\common\wallpaper_engine'))
+                }
+            }
+        }
+    }
+}
+$weCands.Add('C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine')
+foreach ($drv in (Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue)) {
+    if (-not $drv.Root) { continue }
+    foreach ($sub in @('Steam\steamapps\common\wallpaper_engine', 'SteamLibrary\steamapps\common\wallpaper_engine', 'Program Files (x86)\Steam\steamapps\common\wallpaper_engine', 'Games\Steam\steamapps\common\wallpaper_engine', 'Games\SteamLibrary\steamapps\common\wallpaper_engine')) {
+        $weCands.Add((Join-Path $drv.Root $sub))
+    }
+}
+$weBase = $weCands | Select-Object -Unique | Where-Object { $_ -and ((Test-Path (Join-Path $_ 'wallpaper64.exe')) -or (Test-Path (Join-Path $_ 'wallpaper32.exe')) -or (Test-Path (Join-Path $_ 'config.json'))) } | Select-Object -First 1
 $srcWe = Join-Path $BaseDir 'extras\kinetic-lyrics-ytm'
 if ($weBase -and (Test-Path $srcWe)) {
     $destWe = Join-Path $weBase 'projects\myprojects\kinetic_lyrics_ytm'
@@ -168,6 +190,17 @@ if ($weBase -and (Test-Path $srcWe)) {
             if ($weRaw -match '"mediaintegration"\s*:\s*false') {
                 $weRaw = $weRaw -replace '"mediaintegration"\s*:\s*false', '"mediaintegration" : true'
                 [IO.File]::WriteAllText($weCfgFile, $weRaw, [Text.UTF8Encoding]::new($false))
+            }
+            # Aplica automaticamente os micro-ajustes do PulseLyrics do Padrão Oficial
+            $weExe = @('wallpaper64.exe','wallpaper32.exe') | ForEach-Object { Join-Path $weBase $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
+            if ($weExe -and (Test-Path $defaultCfg)) {
+                $dc = Get-Content -Raw $defaultCfg -Encoding UTF8 | ConvertFrom-Json
+                if ($dc.pulseProperties) {
+                    $pJson = ($dc.pulseProperties | ConvertTo-Json -Compress) -replace '"', '\"'
+                    Start-Process -FilePath $weExe -ArgumentList "-control openWallpaper -file `"$destWe\project.json`"" -WindowStyle Hidden -ErrorAction SilentlyContinue
+                    Start-Sleep -Milliseconds 700
+                    Start-Process -FilePath $weExe -ArgumentList "-control applyProperties -properties `"$pJson`"" -WindowStyle Hidden -ErrorAction SilentlyContinue
+                }
             }
         } catch {}
     }

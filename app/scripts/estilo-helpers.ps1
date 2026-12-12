@@ -103,10 +103,87 @@ function Set-WinWallFit([string]$mode) {
 }
 
 # ---------------- 4) Configurações Globais do Wallpaper Engine ----------------
+$script:pulsePathCache = @{}
+function Resolve-WallpaperEngineDir {
+    $cands = New-Object System.Collections.Generic.List[string]
+    $proc = Get-Process wallpaper64, wallpaper32 -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($proc -and $proc.Path) { $cands.Add((Split-Path $proc.Path)) }
+
+    foreach ($rk in @('HKCU:\Software\Valve\Steam', 'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam')) {
+        foreach ($prop in @('SteamPath', 'InstallPath')) {
+            $sp = (Get-ItemProperty $rk -Name $prop -ErrorAction SilentlyContinue).$prop
+            if ($sp) {
+                $spNorm = ($sp -replace '/', '\').TrimEnd('\')
+                $cands.Add((Join-Path $spNorm 'steamapps\common\wallpaper_engine'))
+                $vdf = Join-Path $spNorm 'steamapps\libraryfolders.vdf'
+                if (Test-Path $vdf) {
+                    Select-String -Path $vdf -Pattern '"path"\s+"([^"]+)"' -ErrorAction SilentlyContinue | ForEach-Object {
+                        $lp = ($_.Matches[0].Groups[1].Value -replace '\\\\', '\').TrimEnd('\')
+                        $cands.Add((Join-Path $lp 'steamapps\common\wallpaper_engine'))
+                    }
+                }
+            }
+        }
+    }
+
+    $cands.Add('C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine')
+    foreach ($drv in (Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue)) {
+        if (-not $drv.Root) { continue }
+        foreach ($sub in @('Steam\steamapps\common\wallpaper_engine', 'SteamLibrary\steamapps\common\wallpaper_engine', 'Program Files (x86)\Steam\steamapps\common\wallpaper_engine', 'Games\Steam\steamapps\common\wallpaper_engine', 'Games\SteamLibrary\steamapps\common\wallpaper_engine')) {
+            $cands.Add((Join-Path $drv.Root $sub))
+        }
+    }
+
+    foreach ($d in ($cands | Select-Object -Unique)) {
+        if ($d -and ((Test-Path (Join-Path $d 'config.json')) -or (Test-Path (Join-Path $d 'wallpaper64.exe')) -or (Test-Path (Join-Path $d 'wallpaper32.exe')))) {
+            return $d
+        }
+    }
+    return $null
+}
+
+function Ensure-PulseLyricsInstalled([string]$weDir = '') {
+    if (-not $weDir) { $weDir = Resolve-WallpaperEngineDir }
+    if (-not $weDir) { return $null }
+    $dstDir  = Join-Path $weDir 'projects\myprojects\kinetic_lyrics_ytm'
+    $dstProj = Join-Path $dstDir 'project.json'
+    if (-not (Test-Path $dstProj)) {
+        $srcDir = 'C:\ProgramData\MonetIconPack\extras\kinetic-lyrics-ytm'
+        if (Test-Path (Join-Path $srcDir 'project.json')) {
+            try {
+                New-Item -ItemType Directory -Force $dstDir | Out-Null
+                Copy-Item (Join-Path $srcDir '*') $dstDir -Recurse -Force -ErrorAction SilentlyContinue
+            } catch {}
+        }
+    }
+    if (Test-Path $dstProj) { return $dstProj }
+    return $null
+}
+
+function Test-IsPulseLyricsWallpaper([string]$path) {
+    if ([string]::IsNullOrWhiteSpace($path)) { return $false }
+    $norm = ($path -replace '/', '\').Trim()
+    if ($norm -match '(?i)(kinetic[_-]?lyrics|pulselyrics)') { return $true }
+    if ($script:pulsePathCache.ContainsKey($norm)) { return [bool]$script:pulsePathCache[$norm] }
+    $isPulse = $false
+    try {
+        $pj = if ($norm -like '*.json') { $norm } elseif (Test-Path $norm -PathType Container) { Join-Path $norm 'project.json' } else { Join-Path (Split-Path $norm) 'project.json' }
+        if ($pj -and (Test-Path $pj)) {
+            $head = [IO.File]::ReadAllText($pj)
+            if ($head -match '(?i)("ytmbridge"|"colorpal"|PulseLyrics|Kinetic Lyrics)') { $isPulse = $true }
+        }
+    } catch {}
+    $script:pulsePathCache[$norm] = $isPulse
+    return $isPulse
+}
+
 function Get-WEConfigPath {
-    $roots = @('C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine') +
-             (Get-PSDrive -PSProvider FileSystem | ForEach-Object { Join-Path $_.Root 'SteamLibrary\steamapps\common\wallpaper_engine' })
-    $roots | ForEach-Object { Join-Path $_ 'config.json' } | Where-Object { Test-Path $_ } | Select-Object -First 1
+    $d = Resolve-WallpaperEngineDir
+    if ($d) {
+        $cfg = Join-Path $d 'config.json'
+        if (Test-Path $cfg) { return $cfg }
+    }
+    return $null
 }
 function Get-WEGlobalSettings {
     $p = Get-WEConfigPath
@@ -157,12 +234,15 @@ function Get-KineticStudioProps {
         $j = [IO.File]::ReadAllText($p) | ConvertFrom-Json
         foreach ($prop in $j.PSObject.Properties) {
             if ($prop.Name -eq '?installdirectory' -or -not $prop.Value.wproperties) { continue }
-            $kp = $prop.Value.wproperties.PSObject.Properties | Where-Object { $_.Name -match 'kinetic_lyrics_ytm' } | Select-Object -First 1
-            if ($kp -and $kp.Value.Monitor0) {
-                $m0 = $kp.Value.Monitor0
-                foreach ($k in @($res.Keys)) { if ($null -ne $m0.$k) { $res[$k] = $m0.$k } }
+            $kp = $prop.Value.wproperties.PSObject.Properties | Where-Object { $_.Name -match '(?i)(kinetic[_-]?lyrics|pulselyrics)' } | Select-Object -First 1
+            if ($kp) {
+                $monProp = $kp.Value.PSObject.Properties | Select-Object -First 1
+                $m0 = if ($kp.Value.Monitor0) { $kp.Value.Monitor0 } elseif ($monProp) { $monProp.Value } else { $null }
+                if ($m0) {
+                    foreach ($k in @($res.Keys)) { if ($null -ne $m0.$k) { $res[$k] = $m0.$k } }
+                }
+                break
             }
-            break
         }
     } catch { }
     $res
@@ -171,8 +251,8 @@ function Ensure-KineticBridgeRunning {
     if (-not (Get-Process -Name 'KineticLyricsBridge' -ErrorAction SilentlyContinue)) {
         $bExe = @(
             'C:\ProgramData\MonetIconPack\extras\kinetic-lyrics-bridge\KineticLyricsBridge.exe',
-            "$env:USERPROFILE\.gemini\antigravity\scratch\kinetic-lyrics-ytm-bridge\KineticLyricsBridge.exe"
-        ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+            (Join-Path (Split-Path $PSScriptRoot) 'extras\kinetic-lyrics-bridge\KineticLyricsBridge.exe')
+        ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
         if ($bExe) {
             Start-Process 'explorer.exe' -ArgumentList "`"$bExe`""
             Start-Sleep -Milliseconds 600

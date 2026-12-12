@@ -77,7 +77,7 @@
 				"order" : 111,
 				"text" : "Background",
 				"type" : "combo",
-				"value" : "art"
+				"value" : "solid"
 			},
 			"bgfile" : 
 			{
@@ -152,7 +152,7 @@
 				"order" : 104,
 				"text" : "Chaos (share of wild layouts)",
 				"type" : "slider",
-				"value" : 35
+				"value" : 100
 			},
 			"choreo" : 
 			{
@@ -194,7 +194,7 @@
 				"order" : 113,
 				"text" : "Background dim",
 				"type" : "slider",
-				"value" : 55
+				"value" : 88
 			},
 			"flashes" : 
 			{
@@ -497,7 +497,7 @@
 				"order" : 135,
 				"text" : "Screen layout",
 				"type" : "combo",
-				"value" : "multi"
+				"value" : "single"
 			},
 			"lowpower" : 
 			{
@@ -715,7 +715,7 @@
 				"order" : 122,
 				"text" : "Beat reactivity",
 				"type" : "slider",
-				"value" : 60
+				"value" : 100
 			},
 			"role" : 
 			{
@@ -1171,7 +1171,7 @@
 				"order" : 197,
 				"text" : "Colour palette tone",
 				"type" : "combo",
-				"value" : "pastel"
+				"value" : "lavender"
 			},
 			"dissolvefx" : 
 			{
@@ -1215,7 +1215,7 @@
 				"step" : 5,
 				"text" : "Corner blur glow + analog film grain (%)",
 				"type" : "slider",
-				"value" : 45
+				"value" : 100
 			},
 			"motionblur" : 
 			{
@@ -1394,7 +1394,7 @@
 				"order" : 152,
 				"text" : "Beat reaction style",
 				"type" : "combo",
-				"value" : "punch"
+				"value" : "strobe"
 			},
 			"shakemode" : 
 			{
@@ -1443,7 +1443,7 @@
 				"step" : 5,
 				"text" : "Shake intensity (%)",
 				"type" : "slider",
-				"value" : 65
+				"value" : 150
 			},
 			"g_idle" : 
 			{
@@ -1507,7 +1507,7 @@
 				"step" : 2,
 				"text" : "Anime PNG size (%)",
 				"type" : "slider",
-				"value" : 90
+				"value" : 64
 			},
 			"pngx" : 
 			{
