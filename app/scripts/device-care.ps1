@@ -294,10 +294,75 @@ function Set-StartupAppState([string]$name, [bool]$enable) {
 }
 
 function Open-MicrosoftPCManager {
-    if (Get-AppxPackage -Name 'Microsoft.MicrosoftPCManager' -ErrorAction SilentlyContinue) {
+    if (Test-Path "$env:LOCALAPPDATA\Packages\Microsoft.MicrosoftPCManager*") {
         Start-Process 'explorer.exe' -ArgumentList 'shell:AppsFolder\Microsoft.MicrosoftPCManager_8wekyb3d8bbwe!App'
         return $true
     }
     Start-Process 'ms-windows-store://pdp/?ProductId=9PM860492SZD'
     return $false
+}
+
+# ---------------- Funções Avançadas de Performance Real ----------------
+function Invoke-CareCleanShaderCache {
+    $dirs = @(
+        "$env:LOCALAPPDATA\D3DSCache",
+        "$env:LOCALAPPDATA\NVIDIA\DXCache",
+        "$env:LOCALAPPDATA\NVIDIA\GLCache",
+        "$env:LOCALAPPDATA\AMD\DxCache",
+        "$env:LOCALAPPDATA\Intel\ShaderCache"
+    )
+    $freed = 0L; $cnt = 0
+    foreach ($d in $dirs) {
+        if (-not (Test-Path $d)) { continue }
+        Get-ChildItem $d -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object {
+            $sz = $_.Length
+            try { Remove-Item $_.FullName -Force -ErrorAction Stop; $freed += $sz; $cnt++ } catch {}
+        }
+    }
+    return [pscustomobject]@{ FreedMB = [math]::Round($freed / 1MB, 1); Files = $cnt }
+}
+
+function Invoke-CareNetworkTurbo {
+    try { & ipconfig.exe /flushdns 2>$null | Out-Null } catch {}
+    try { & netsh.exe int tcp set global autotuninglevel=normal 2>$null | Out-Null } catch {}
+    return 'Cache DNS limpo e TCP Autotuning otimizado para menor latência!'
+}
+
+function Invoke-CareUltimatePower {
+    try {
+        $list = (& powercfg.exe /list) -join "`n"
+        $guid = ''
+        if ($list -match '([0-9a-f-]{36})\s+\((?:Desempenho Máximo|Ultimate Performance)') {
+            $guid = $Matches[1]
+        } else {
+            $dup = (& powercfg.exe -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61 2>$null) -join "`n"
+            if ($dup -match '([0-9a-f-]{36})') { $guid = $Matches[1] }
+        }
+        if (-not $guid) { $guid = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c' }
+        & powercfg.exe /setactive $guid 2>$null | Out-Null
+        return 'Plano de Energia Desempenho Máximo ativado!'
+    } catch { return 'Não foi possível alterar o plano de energia.' }
+}
+
+function Invoke-CareGamingBoost {
+    try {
+        Set-ItemProperty 'HKCU:\Software\Microsoft\GameBar' -Name 'AutoGameModeEnabled' -Value 1 -Type DWord -ErrorAction SilentlyContinue
+        Set-ItemProperty 'HKCU:\Software\Microsoft\GameBar' -Name 'AllowAutoGameMode'   -Value 1 -Type DWord -ErrorAction SilentlyContinue
+        Set-ItemProperty 'HKCU:\System\GameConfigStore' -Name 'GameDVR_Enabled' -Value 0 -Type DWord -ErrorAction SilentlyContinue
+        Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR' -Name 'AppCaptureEnabled' -Value 0 -Type DWord -ErrorAction SilentlyContinue
+    } catch {}
+    $b = Invoke-DeviceBoost
+    return "Modo Jogo otimizado (Game DVR desligado + $($b.FreedMB) MB de RAM liberados)!"
+}
+
+function Invoke-CareSystemIntegrity {
+    $ps = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
+    Start-Process -FilePath $ps -Verb RunAs -ArgumentList '-NoExit -Command "Write-Host ''Verificando integridade do Windows (DISM + SFC)...'' -ForegroundColor Cyan; DISM /Online /Cleanup-Image /RestoreHealth; sfc /scannow"'
+    return 'Verificação DISM + SFC iniciada como Administrador.'
+}
+
+function Invoke-CareRestartAudio {
+    $ps = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
+    Start-Process -FilePath $ps -Verb RunAs -WindowStyle Hidden -ArgumentList '-NoProfile -Command "Restart-Service Audiosrv -Force; Restart-Service AudioEndpointBuilder -Force"'
+    return 'Serviços de Áudio do Windows reiniciados (Equalizer APO recarregado)!'
 }

@@ -1,6 +1,5 @@
-﻿# Motor Audio FX estilo Dolby Atmos / ViPER4Android FX para Windows.
-# Gera filtros DSP paramétricos reais em tempo real para Equalizer APO (10 bandas + ViPER Bass + Clarity + Surround M/S + Tube Warmth + Auto Anti-Clip)
-# e integra com DTS Custom, Realtek Audio Console e Áudio Espacial do Windows.
+﻿# Motor Audio FX estilo Dolby Atmos / ViPER4Android FX para Windows (Lumina Studio).
+# Gera filtros DSP paramétricos reais em tempo real para Equalizer APO (10 bandas + ViPER Bass + Clarity + Surround M/S + Tube Warmth + Auto Anti-Clip).
 
 $script:AudioFxBands   = @(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
 $script:AudioFxFile    = 'C:\ProgramData\MonetIconPack\audio-fx.txt'
@@ -19,20 +18,22 @@ $script:AudioFxPresets = [ordered]@{
 
 function Get-AudioFxEngineStatus {
     $hasEqApo = Test-Path (Join-Path $script:EqApoConfigDir 'config.txt')
-    $hasDts   = [bool](Get-AppxPackage -Name 'DTSInc.DTSCustomforAsus' -ErrorAction SilentlyContinue)
-    $hasRtk   = [bool](Get-AppxPackage -Name 'RealtekSemiconductorCorp.RealtekAudioControl' -ErrorAction SilentlyContinue)
+    $hasChild = Test-Path 'HKLM:\SOFTWARE\EqualizerAPO\Child APOs'
+    $hasDts   = [bool](Get-ChildItem "$env:ProgramFiles\WindowsApps" -Filter 'DTSInc.*' -ErrorAction SilentlyContinue)
+    $hasRtk   = [bool](Get-ChildItem "$env:ProgramFiles\WindowsApps" -Filter 'RealtekSemiconductorCorp.*' -ErrorAction SilentlyContinue)
     [pscustomobject]@{
-        EqApoInstalled = $hasEqApo
-        DtsInstalled   = $hasDts
+        EqApoInstalled   = $hasEqApo
+        DtsInstalled     = $hasDts
         RealtekInstalled = $hasRtk
-        StatusText     = if ($hasEqApo) { 'Equalizer APO ativo (DSP em tempo real no sistema todo)' }
-                         else { 'Motor DSP Equalizer APO não instalado — clique em "Instalar Motor DSP" para ativar EQ/Bass/Surround em tempo real (DTS Custom e Realtek detectados)' }
+        StatusText       = if ($hasEqApo -and $hasChild) { 'Equalizer APO ativo em tempo real (recarregamento instantâneo via lumina-fx.txt)' }
+                           elseif ($hasEqApo) { 'Equalizer APO instalado — clique em "Configurador APO" e marque seu fone/alto-falante para ativar o DSP' }
+                           else { 'Motor DSP Equalizer APO não instalado — clique em "Instalar Motor DSP" para ativar EQ/Bass/Surround em tempo real' }
     }
 }
 
 function Get-DefaultAudioFxConfig {
     [ordered]@{
-        ativo    = $false
+        ativo    = $true
         preset   = 'dolby_cinema'
         eq       = @(3,4,2,0,-1,1,2,3,4,3)
         bass     = 4.0
@@ -47,7 +48,7 @@ function Get-DefaultAudioFxConfig {
 function Apply-AudioFxDsp($fx) {
     if (-not $fx) { $fx = Get-DefaultAudioFxConfig }
     $lines = New-Object System.Collections.Generic.List[string]
-    $lines.Add("# Gerado automaticamente pelo Papel de parede e estilo (Audio FX - Dolby/ViPER DSP)")
+    $lines.Add("# Gerado automaticamente pelo Lumina Studio (Audio FX - Dolby/ViPER DSP)")
     $lines.Add("# Atualizado em: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')")
 
     if (-not $fx.ativo) {
@@ -62,11 +63,11 @@ function Apply-AudioFxDsp($fx) {
         $tube = [int]$fx.tube
         $pre  = [double]$fx.preamp
 
-        # Auto Anti-Clipping: calcula pico máximo positivo e compensa no Preamp para 0% distorção
+        # Auto Anti-Clipping suave (evita distorção sem abafar demais o volume)
         if ($fx.antiClip -ne $false) {
             $maxBand = ($eq | Measure-Object -Maximum).Maximum
-            $peak = [math]::Max(0.0, [math]::Max($maxBand, [math]::Max($bass, $clar))) + ($tube * 0.025)
-            $autoPre = -1.0 * [math]::Round($peak * 0.85, 1)
+            $peak = [math]::Max(0.0, [math]::Max($maxBand, [math]::Max($bass, $clar))) + ($tube * 0.02)
+            $autoPre = -1.0 * [math]::Round($peak * 0.55, 1)
             $pre = [math]::Min($pre, $autoPre)
         }
         $inv = [Globalization.CultureInfo]::InvariantCulture
@@ -99,42 +100,34 @@ function Apply-AudioFxDsp($fx) {
             $lines.Add(("Filter: ON HSC Fc 14000 Hz Gain {0} dB Q 0.7" -f $tr.ToString('0.0', $inv)))
         }
 
-        # 5) Surround / Palco Estéreo (M/S Widener real: amplia diferença L-R)
+        # 5) Surround / Palco Estéreo (sintaxe válida do Equalizer APO sem "+-")
         if ($surr -gt 0) {
             $w = [math]::Round(($surr / 100.0) * 0.35, 3)
-            $main = [math]::Round(1.0 + $w, 3)
-            $cross = [math]::Round(-1.0 * $w, 3)
+            $main = [math]::Round(1.0 + $w, 3).ToString('0.000', $inv)
+            $cross = $w.ToString('0.000', $inv)
             $lines.Add("Channel: L R")
-            $lines.Add(("Copy: L={0}*L+{1}*R R={1}*L+{0}*R" -f $main.ToString('0.000', $inv), $cross.ToString('0.000', $inv)))
+            $lines.Add("Copy: L=${main}*L-${cross}*R R=-${cross}*L+${main}*R")
         }
     }
 
-    [IO.File]::WriteAllLines($script:AudioFxFile, $lines, [Text.UTF8Encoding]::new($false))
+    $utf8NoBom = [Text.UTF8Encoding]::new($false)
+    [IO.File]::WriteAllLines($script:AudioFxFile, $lines, $utf8NoBom)
 
-    # Se Equalizer APO estiver instalado, garante Include no config.txt (recarrega instantaneamente!)
+    # Grava direto dentro de C:\Program Files\EqualizerAPO\config\lumina-fx.txt e limpa config.txt para recarga instantânea!
     $mainCfg = Join-Path $script:EqApoConfigDir 'config.txt'
-    if (Test-Path $mainCfg) {
+    if (Test-Path $script:EqApoConfigDir) {
         try {
-            $incLine = "Include: $script:AudioFxFile"
-            $cur = [IO.File]::ReadAllText($mainCfg)
-            if ($cur -notlike "*$script:AudioFxFile*") {
-                [IO.File]::AppendAllText($mainCfg, "`r`n$incLine`r`n", [Text.UTF8Encoding]::new($false))
-            }
-            return $true
-        } catch { return $false }
+            $localFx = Join-Path $script:EqApoConfigDir 'lumina-fx.txt'
+            [IO.File]::WriteAllLines($localFx, $lines, $utf8NoBom)
+            $desiredMain = "# Lumina Studio Audio FX (DSP em tempo real)`r`nInclude: lumina-fx.txt`r`n"
+            [IO.File]::WriteAllText($mainCfg, $desiredMain, $utf8NoBom)
+        } catch { }
     }
-    return $false
+    return $true
 }
 
-function Play-InterfaceSoundEvent([string]$eventName) {
-    try {
-        $p = "HKCU:\AppEvents\Schemes\Apps\.Default\$eventName\.Current"
-        $wav = if (Test-Path $p) { (Get-ItemProperty $p).'(default)' } else { $null }
-        if ($wav -and (Test-Path $wav)) {
-            $sp = New-Object System.Media.SoundPlayer $wav
-            $sp.Play()
-            return $true
-        }
-    } catch { }
-    return $false
+function Install-EqualizerApoEngine {
+    $ps = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
+    Start-Process $ps -ArgumentList "-NoExit -Command `"winget install --id jthedering.EqualizerAPO -e --accept-package-agreements --accept-source-agreements`""
+    return 'Instalação do Equalizer APO iniciada via winget.'
 }

@@ -525,8 +525,18 @@ function Get-Seed {
           <TextBlock Text="Contraste" FontSize="16" FontWeight="SemiBold" Margin="4,18,0,10" Foreground="{DynamicResource Primary}"/>
           <WrapPanel x:Name="ContrastList"/>
           <Border CornerRadius="24" Background="{DynamicResource SurfaceHigh}" Padding="20,16" Margin="0,22,0,16">
-            <CheckBox x:Name="SwAccent" Style="{StaticResource Switch}" Content="Usar como cor de destaque do Windows"
-                      Tag="Pinta também o menu Iniciar, bordas e controles do Windows com a mesma cor (como o Monet no Android)"/>
+            <StackPanel>
+              <TextBlock Text="Integração de Cores com o Windows 11" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Primary}" Margin="0,0,0,8"/>
+              <CheckBox x:Name="SwAccent" Style="{StaticResource Switch}" Margin="0,0,0,10"
+                        Content="Usar cor selecionada acima como cor de destaque do Windows"
+                        Tag="Sincroniza com o papel de parede (se Automático) ou com a cor básica/manual escolhida — nunca pela capa da música"/>
+              <CheckBox x:Name="SwWinAccentTaskbar" Style="{StaticResource Switch}" Margin="0,0,0,10"
+                        Content="Mostrar cor de destaque na Barra de Tarefas e Iniciar"
+                        Tag="Ativa ou desativa a opção nativa do Windows 11 para a Barra de Tarefas e Menu Iniciar"/>
+              <CheckBox x:Name="SwWinAccentTitlebar" Style="{StaticResource Switch}"
+                        Content="Mostrar cor de destaque nas barras de título e nas bordas da janela"
+                        Tag="Ativa ou desativa a cor de destaque nativa do Windows 11 nas barras de título e bordas"/>
+            </StackPanel>
           </Border>
         </StackPanel>
       </ScrollViewer>
@@ -829,6 +839,22 @@ function Get-Seed {
               </StackPanel>
             </Border>
           </UniformGrid>
+
+          <!-- 3.5) Otimizações Avançadas de Performance Real -->
+          <Border CornerRadius="24" Background="{DynamicResource SurfaceHigh}" Padding="18,14" Margin="0,0,0,12">
+            <StackPanel>
+              <TextBlock Text="Otimizações Avançadas de Performance Real" FontSize="15.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
+              <TextBlock Text="Ajustes reais de energia, jogos, cache de shaders da GPU, rede/ping e integridade do sistema" FontSize="12" Foreground="{DynamicResource OnSurfaceVar}" Margin="0,2,0,10" TextWrapping="Wrap"/>
+              <WrapPanel>
+                <Button x:Name="BtnCareUltimatePower" Style="{StaticResource Pill}"      Content="⚡ Desempenho Máximo" Margin="0,0,8,8"/>
+                <Button x:Name="BtnCareGameBoost"     Style="{StaticResource Pill}"      Content="🎮 Modo Jogo (RAM + Sem DVR)" Margin="0,0,8,8"/>
+                <Button x:Name="BtnCareShaders"       Style="{StaticResource PillTonal}" Content="Limpar Shaders GPU" Margin="0,0,8,8"/>
+                <Button x:Name="BtnCareNetTurbo"      Style="{StaticResource PillTonal}" Content="Turbo Rede / Ping" Margin="0,0,8,8"/>
+                <Button x:Name="BtnCareIntegrity"     Style="{StaticResource PillTonal}" Content="Reparar Windows (SFC/DISM)" Margin="0,0,8,8"/>
+                <Button x:Name="BtnCareRestartAudio"  Style="{StaticResource PillTonal}" Content="Reiniciar Áudio (APO)" Margin="0,0,0,8"/>
+              </WrapPanel>
+            </StackPanel>
+          </Border>
 
           <!-- 4) Gerenciamento de Processos (Top RAM) -->
           <Border CornerRadius="24" Background="{DynamicResource SurfaceHigh}" Padding="16,14" Margin="0,0,0,12">
@@ -1173,6 +1199,19 @@ function Get-Seed {
       <!-- Temas -->
       <ScrollViewer x:Name="PageThemes" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
         <StackPanel>
+          <!-- Card de Perfil Padrão Oficial & Criador de Novos Temas -->
+          <Border CornerRadius="24" Background="{DynamicResource SurfaceHigh}" BorderBrush="{DynamicResource Primary}" BorderThickness="1" Padding="18,14" Margin="0,2,0,14">
+            <StackPanel>
+              <TextBlock Text="★ Perfil Padrão Oficial &amp; Criador de Temas" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
+              <TextBlock Text="O setup completo do Lumina Studio já vem pré-definido como Padrão Oficial. Crie um novo tema do zero quando quiser personalizar do seu jeito — e volte ao Padrão Oficial em 1 clique!" FontSize="12.5" Foreground="{DynamicResource OnSurfaceVar}" Margin="0,3,0,10" TextWrapping="Wrap"/>
+              <WrapPanel>
+                <Button x:Name="BtnApplyOfficialPreset" Style="{StaticResource Pill}" Content="★ Aplicar Padrão Oficial (Lumina)" Margin="0,0,8,6"/>
+                <Button x:Name="BtnCreateNewTheme" Style="{StaticResource PillTonal}" Content="+ Criar Novo Tema (Começar do Zero)" Margin="0,0,8,6"/>
+                <Button x:Name="BtnUpdateOfficialPreset" Style="{StaticResource PillTonal}" Content="Atualizar Padrão com Estado Atual" Margin="0,0,0,6"/>
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+
           <TextBlock Text="Predefinidos" FontSize="16" FontWeight="SemiBold" Margin="4,6,0,10" Foreground="{DynamicResource Primary}"/>
           <WrapPanel x:Name="PresetList"/>
           <StackPanel Margin="4,16,0,10">
@@ -1214,8 +1253,8 @@ function Get-Seed {
       <!-- Sobre o Lumina Studio (Estilo HyperOS 4: Hero animado + Hardware Bento + Atualizações & Dependências) -->
       <ScrollViewer x:Name="PageDeps" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
         <StackPanel Margin="0,0,6,0">
-          <!-- HyperOS 4 Hero Banner Animado (Clicável para checar atualizações e dependências) -->
-          <Border x:Name="HyperHeroCard" CornerRadius="28" Background="#12131B" BorderBrush="{DynamicResource Outline}" BorderThickness="1" Height="228" Margin="0,2,0,12" ClipToBounds="True" Cursor="Hand">
+          <!-- HyperOS 4 Hero Banner Integrado ao Fundo (Sem card sólido — aurora fluida misturada ao fundo) -->
+          <Border x:Name="HyperHeroCard" CornerRadius="28" Background="Transparent" BorderThickness="0" Height="224" Margin="0,0,0,10" ClipToBounds="True" Cursor="Hand">
             <Grid>
               <!-- Camada de Aurora Animada (RadialGradient suave acelerado por hardware — 0% travamento) -->
               <Canvas IsHitTestVisible="False">
@@ -3077,8 +3116,10 @@ function Invoke-WhCatInstallOrRemove($modObj, $sourceBtn = $null) {
     $origContent = $targetBtn.Content
     $origPad     = $targetBtn.Padding
     $origWidth   = $targetBtn.Width
+    $origBg      = $targetBtn.Background
     $targetBtn.IsHitTestVisible = $false
     $targetBtn.Padding = New-Object Windows.Thickness(0)
+    $targetBtn.Background = New-Object Windows.Media.SolidColorBrush([Windows.Media.Color]::FromRgb(26, 28, 38))
     $btnW = if ($targetBtn -eq $ui.BtnWhCatDetInstall) { 260 } else { 148 }
     $targetBtn.Width = $btnW
 
@@ -3086,13 +3127,14 @@ function Invoke-WhCatInstallOrRemove($modObj, $sourceBtn = $null) {
     $pGrid.Width = $btnW; $pGrid.Height = 32
     $pTrack = New-Object Windows.Controls.Border
     $pTrack.CornerRadius = New-Object Windows.CornerRadius(16)
-    $pTrack.Background = New-Object Windows.Media.SolidColorBrush([Windows.Media.Color]::FromRgb(32, 34, 46))
+    $pTrack.Background = New-Object Windows.Media.SolidColorBrush([Windows.Media.Color]::FromRgb(28, 30, 42))
+    $pTrack.BorderBrush = $win.Resources['Primary']
+    $pTrack.BorderThickness = New-Object Windows.Thickness(1)
     $pFill = New-Object Windows.Controls.Border
     $pFill.CornerRadius = New-Object Windows.CornerRadius(16)
     $pFill.HorizontalAlignment = 'Left'
-    $pFill.Width = 18
-    $pFill.Background = $win.Resources['Primary']
-    $pFill.Opacity = 0.85
+    $pFill.Width = 22
+    $pFill.Background = New-Object Windows.Media.SolidColorBrush([Windows.Media.Color]::FromRgb(76, 141, 246))
     $pTxt = New-Object Windows.Controls.TextBlock
     $pTxt.Text = 'Baixando 10%'
     $pTxt.FontSize = 11.5; $pTxt.FontWeight = 'SemiBold'
@@ -3104,7 +3146,7 @@ function Invoke-WhCatInstallOrRemove($modObj, $sourceBtn = $null) {
     $targetBtn.Content = $pGrid
 
     $ctx = [pscustomobject]@{
-        Proc = $proc; Btn = $targetBtn; Orig = $origContent; OrigPad = $origPad; OrigW = $origWidth; BtnW = $btnW
+        Proc = $proc; Btn = $targetBtn; Orig = $origContent; OrigPad = $origPad; OrigW = $origWidth; OrigBg = $origBg; BtnW = $btnW
         Fill = $pFill; Txt = $pTxt; Mod = $modObj; CurPct = 10.0; TargetPct = 18.0
     }
     $t = New-Object Windows.Threading.DispatcherTimer
@@ -3134,6 +3176,7 @@ function Invoke-WhCatInstallOrRemove($modObj, $sourceBtn = $null) {
             $c.Btn.IsHitTestVisible = $true
             $c.Btn.Padding = $c.OrigPad
             $c.Btn.Width   = $c.OrigW
+            $c.Btn.Background = $c.OrigBg
             if ($res -like 'OK*') {
                 $c.Fill.Width = $c.BtnW
                 $c.Txt.Text = 'Instalado ✓'
@@ -3647,6 +3690,72 @@ function Sync-AutoLyricsCC([bool]$enabled) {
     Show-AppliedStatus $(if ($enabled) { 'Auto-CC ativado' } else { 'Auto-CC desativado' })
 }
 $ui.SwWEMusic.IsChecked = ($cfg.weAudioAtivo -ne $false)
+
+# Controles nativos de Cor de Destaque do Windows 11 (Barra de Tarefas/Iniciar + Barras de Título/Bordas)
+try {
+    $ui.SwWinAccentTaskbar.IsChecked  = ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name ColorPrevalence -ErrorAction SilentlyContinue).ColorPrevalence -eq 1)
+    $ui.SwWinAccentTitlebar.IsChecked = ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\DWM' -Name ColorPrevalence -ErrorAction SilentlyContinue).ColorPrevalence -eq 1)
+} catch {}
+$ui.SwWinAccentTaskbar.Add_Click({
+    $v = if ($ui.SwWinAccentTaskbar.IsChecked) { 1 } else { 0 }
+    try { Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name ColorPrevalence -Value $v -Type DWord } catch {}
+    Show-AppliedStatus $(if ($v -eq 1) { 'Cor na Barra/Iniciar ativada' } else { 'Cor na Barra/Iniciar desativada' })
+})
+$ui.SwWinAccentTitlebar.Add_Click({
+    $v = if ($ui.SwWinAccentTitlebar.IsChecked) { 1 } else { 0 }
+    try { Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\DWM' -Name ColorPrevalence -Value $v -Type DWord } catch {}
+    Show-AppliedStatus $(if ($v -eq 1) { 'Cor nas bordas/títulos ativada' } else { 'Cor nas bordas/títulos desativada' })
+})
+
+# Botões de Performance Avançada na Assistência do Dispositivo
+$ui.BtnCareUltimatePower.Add_Click({ Show-ApplyingStatus 'Ativando energia máxima…'; $m = Invoke-CareUltimatePower; Show-AppliedStatus $m })
+$ui.BtnCareGameBoost.Add_Click({     Show-ApplyingStatus 'Otimizando jogos…';       $m = Invoke-CareGamingBoost;   Update-CareTabAsync; Show-AppliedStatus $m })
+$ui.BtnCareShaders.Add_Click({       Show-ApplyingStatus 'Limpando shaders GPU…';   $r = Invoke-CareCleanShaderCache; Show-AppliedStatus "Shaders limpos: $($r.FreedMB) MB ($($r.Files) arquivos)" })
+$ui.BtnCareNetTurbo.Add_Click({      Show-ApplyingStatus 'Otimizando rede…';        $m = Invoke-CareNetworkTurbo;  Show-AppliedStatus $m })
+$ui.BtnCareIntegrity.Add_Click({     $m = Invoke-CareSystemIntegrity; Show-AppliedStatus $m })
+$ui.BtnCareRestartAudio.Add_Click({  $m = Invoke-CareRestartAudio;    Show-AppliedStatus $m })
+
+# Padrão Oficial (Lumina Preset) & Criador de Novos Temas (Começar do Zero)
+$script:OfficialPresetPath = 'C:\ProgramData\MonetIconPack\presets\padrao-oficial.json'
+$ui.BtnUpdateOfficialPreset.Add_Click({
+    New-Item -ItemType Directory -Force (Split-Path $script:OfficialPresetPath) | Out-Null
+    $script:cfg | ConvertTo-Json -Depth 6 | Set-Content $script:OfficialPresetPath -Encoding UTF8
+    Show-AppliedStatus 'Padrão Oficial atualizado com o estado atual!'
+})
+$ui.BtnApplyOfficialPreset.Add_Click({
+    if (-not (Test-Path $script:OfficialPresetPath)) { Show-AppliedStatus 'Preset Padrão Oficial não encontrado'; return }
+    try {
+        $p = Get-Content $script:OfficialPresetPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $h = @{}
+        foreach ($pr in $p.PSObject.Properties) { $h[$pr.Name] = $pr.Value }
+        $script:cfg = $h
+        Save-Config; Sync-Switches; Refresh-All
+        Show-AppliedStatus '★ Padrão Oficial (Lumina) restaurado!'
+    } catch { Show-AppliedStatus 'Erro ao restaurar Padrão Oficial' }
+})
+$ui.BtnCreateNewTheme.Add_Click({
+    Add-Type -AssemblyName Microsoft.VisualBasic
+    $tName = [Microsoft.VisualBasic.Interaction]::InputBox('Nome do novo tema (os ajustes visuais serão resetados para você criar do zero; o Padrão Oficial continuará salvo):', 'Criar Novo Tema', 'Meu Tema Personalizado')
+    $tName = "$tName".Trim()
+    if (-not $tName) { return }
+    # Reseta para base limpa para o usuário personalizar livremente
+    Set-CfgSafe 'fonteCor' 'auto'
+    Set-CfgSafe 'modo' 'escuro'
+    Set-CfgSafe 'forma' 'squircle'
+    Set-CfgSafe 'temaIcones' $false
+    Set-CfgSafe 'aplicarDestaque' $false
+    Set-CfgSafe 'musicMonet' $false
+    Save-Config; Sync-Switches; Refresh-All
+    # Salva na pasta de temas do usuário
+    $themesDir = 'C:\ProgramData\MonetIconPack\temas'
+    New-Item -ItemType Directory -Force $themesDir | Out-Null
+    $safe = ($tName -replace '[^\w\- ]', '').Trim()
+    if ($safe) {
+        $script:cfg | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $themesDir "$safe.json") -Encoding UTF8
+        Update-Themes
+    }
+    Show-AppliedStatus "Novo tema '$tName' criado! Personalize como quiser."
+})
 $ui.SwWEMusic.Add_Click({
     $on = [bool]$ui.SwWEMusic.IsChecked
     Set-CfgSafe 'weAudioAtivo' $on

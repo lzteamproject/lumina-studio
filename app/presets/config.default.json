@@ -1,6 +1,5 @@
 ﻿{
     "modo":  "escuro",
-    "fonteCor":  "auto",
     "seedHue":  220,
     "seedChroma":  0.12,
     "forma":  "squircle",
@@ -52,7 +51,6 @@
                 },
     "dockAnimacao":  "flutuar",
     "dockVelocidade":  "suave",
-    "musicMonet":  true,
     "gameMode":  true,
     "aplicarDestaque":  false,
     "fontePapel":  "auto",
@@ -61,5 +59,7 @@
 
                       ],
     "autoLyricsFallback":  true,
-    "githubRepo":  "lzteamproject/lumina-studio"
+    "githubRepo":  "lzteamproject/lumina-studio",
+    "musicMonet":  false,
+    "fonteCor":  "auto"
 }

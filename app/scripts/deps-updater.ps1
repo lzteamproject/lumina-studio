@@ -199,11 +199,11 @@ function Get-LuminaDependenciesStatus {
     $whOk   = Test-Path 'C:\Program Files\Windhawk\windhawk.exe'
     $weOk   = (Test-Path 'C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine\wallpaper32.exe') -or (Test-Path 'C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine\wallpaper64.exe')
     $eqOk   = Test-Path 'C:\Program Files\EqualizerAPO\Editor.exe'
-    $pcmOk  = [bool](Get-AppxPackage -Name '*PCManager*' -ErrorAction SilentlyContinue) -or (Test-Path "$env:ProgramFiles\WindowsApps\Microsoft.MicrosoftPCManager*")
+    $pcmOk  = (Test-Path "$env:LOCALAPPDATA\Packages\Microsoft.MicrosoftPCManager*") -or (Test-Path "$env:ProgramFiles\WindowsApps\Microsoft.MicrosoftPCManager*")
     $extDir = Get-LuminaExtensionPath
     $brExe  = Get-LuminaBridgeExePath
     $brRun  = [bool](Get-Process -Name 'KineticLyricsBridge' -ErrorAction SilentlyContinue)
-    $lively = [bool](Get-AppxPackage -Name '*LivelyWallpaper*' -ErrorAction SilentlyContinue) -or (Test-Path "$env:LOCALAPPDATA\Programs\Lively Wallpaper\Lively.exe")
+    $lively = (Test-Path "$env:LOCALAPPDATA\Programs\Lively Wallpaper\Lively.exe") -or (Test-Path "$env:LOCALAPPDATA\Packages\*LivelyWallpaper*")
     $lcOk   = Test-Path "$env:WINDIR\System32\LiveCaptions.exe"
 
     return @(
