@@ -75,16 +75,25 @@ function Compare-LuminaVersion([string]$localVer, [string]$remoteTag) {
     }
 }
 
+function New-LuminaWebClient {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $wc = New-Object System.Net.WebClient
+    $wc.Encoding = [System.Text.Encoding]::UTF8
+    $wc.Headers.Add('User-Agent', "LuminaStudio/$($script:LuminaVersion)")
+    $wc.Headers.Add('Accept', 'application/vnd.github+json')
+    return $wc
+}
+
 function Get-LuminaLatestRelease([string]$repoSlug) {
     $slug = "$repoSlug".Trim() -replace '^https?://github\.com/', '' -replace '\.git$', '' -replace '/+$', ''
     if (-not $slug -or $slug -notmatch '^[^/]+/[^/]+$') {
         return [pscustomobject]@{ Ok = $false; Error = 'Informe o repositório no formato usuario/lumina-studio.' }
     }
+    $wc = $null
     try {
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        $uri = "https://api.github.com/repos/$slug/releases/latest"
-        $headers = @{ 'User-Agent' = "LuminaStudio/$($script:LuminaVersion)"; 'Accept' = 'application/vnd.github+json' }
-        $rel = Invoke-RestMethod -Uri $uri -Headers $headers -TimeoutSec 10 -ErrorAction Stop
+        $wc = New-LuminaWebClient
+        $json = $wc.DownloadString("https://api.github.com/repos/$slug/releases/latest")
+        $rel = $json | ConvertFrom-Json
         $tag = "$($rel.tag_name)".Trim()
         $asset = @($rel.assets) | Where-Object { $_.name -like '*.exe' } | Select-Object -First 1
         $extAsset = @($rel.assets) | Where-Object { $_.name -like 'PulseLyrics-YTM-Extension*.zip' } | Select-Object -First 1
@@ -105,27 +114,31 @@ function Get-LuminaLatestRelease([string]$repoSlug) {
         }
     } catch {
         $msg = $_.Exception.Message
+        if ($_.Exception.InnerException) { $msg = $_.Exception.InnerException.Message }
         if ($msg -match '404') { $msg = "Nenhuma Release publicada encontrada em '$slug'." }
         return [pscustomobject]@{ Ok = $false; Error = $msg }
-    }
+    } finally { if ($wc) { $wc.Dispose() } }
 }
 
 function Start-LuminaSelfUpdate([string]$downloadUrl, [string]$fileName) {
     if (-not $downloadUrl) { return [pscustomobject]@{ Ok = $false; Error = 'URL do instalador indisponível.' } }
+    $wc = $null
     try {
         New-Item -ItemType Directory -Force $script:LuminaUpdateDir | Out-Null
         $safeName = if ($fileName) { $fileName } else { 'LuminaStudio-Update.exe' }
         $dest = Join-Path $script:LuminaUpdateDir $safeName
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        Invoke-WebRequest -Uri $downloadUrl -OutFile $dest -UseBasicParsing -TimeoutSec 120
+        $wc = New-LuminaWebClient
+        $wc.DownloadFile($downloadUrl, $dest)
         if (-not (Test-Path $dest) -or (Get-Item $dest).Length -lt 500KB) {
             return [pscustomobject]@{ Ok = $false; Error = 'Download incompleto do instalador.' }
         }
         Start-Process -FilePath $dest -ArgumentList '/SP- /SILENT /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS'
         return [pscustomobject]@{ Ok = $true; Path = $dest }
     } catch {
-        return [pscustomobject]@{ Ok = $false; Error = $_.Exception.Message }
-    }
+        $msg = $_.Exception.Message
+        if ($_.Exception.InnerException) { $msg = $_.Exception.InnerException.Message }
+        return [pscustomobject]@{ Ok = $false; Error = $msg }
+    } finally { if ($wc) { $wc.Dispose() } }
 }
 
 function Get-LuminaExtensionPath {
@@ -144,23 +157,33 @@ function Install-PulseLyricsExtensionFromGitHub([string]$repoSlug) {
     if ($slug) {
         $rel = Get-LuminaLatestRelease $slug
         if ($rel.Ok -and $rel.ExtZipUrl) {
+            $wc = $null
             try {
                 New-Item -ItemType Directory -Force $script:LuminaUpdateDir | Out-Null
                 $zipPath = Join-Path $script:LuminaUpdateDir 'PulseLyrics-YTM-Extension.zip'
-                [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-                Invoke-WebRequest -Uri $rel.ExtZipUrl -OutFile $zipPath -UseBasicParsing -TimeoutSec 30
-                Expand-Archive -Path $zipPath -DestinationPath $targetDir -Force
+                $wc = New-LuminaWebClient
+                $wc.DownloadFile($rel.ExtZipUrl, $zipPath)
+                Add-Type -AssemblyName System.IO.Compression.FileSystem
+                $za = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+                try {
+                    foreach ($entry in $za.Entries) {
+                        if (-not $entry.Name) { continue }
+                        $outFile = Join-Path $targetDir $entry.FullName
+                        $outDir = Split-Path $outFile -Parent
+                        if (-not (Test-Path $outDir)) { New-Item -ItemType Directory -Force $outDir | Out-Null }
+                        [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $outFile, $true)
+                    }
+                } finally { $za.Dispose() }
                 return [pscustomobject]@{ Ok = $true; Path = $targetDir; Source = "GitHub ($($rel.LatestTag))" }
-            } catch {}
+            } catch {} finally { if ($wc) { $wc.Dispose() } }
         }
     }
-    # Fallback para cópia local embutida no pacote
     $local = Get-LuminaExtensionPath
     if ($local) {
         if ($local -ne $targetDir) { Copy-Item "$local\*" $targetDir -Recurse -Force }
         return [pscustomobject]@{ Ok = $true; Path = $targetDir; Source = 'Pacote local do Lumina Studio' }
     }
-    return [pscustomobject]@{ Ok = $false; Error = 'Extensão não encontrada. Configure o repositório GitHub na aba Atualizações.' }
+    return [pscustomobject]@{ Ok = $false; Error = 'Extensão não encontrada. Verifique a conexão com a internet.' }
 }
 
 function Get-LuminaBridgeExePath {
@@ -356,41 +379,54 @@ function Show-LuminaExtensionWizard {
     $dlg = [Windows.Markup.XamlReader]::Load([System.Xml.XmlReader]::Create((New-Object System.IO.StringReader($wx))))
     if ($win) { $dlg.Owner = $win }
 
-    $state = [pscustomobject]@{ Step = 1; ExtDir = (Get-LuminaExtensionPath) }
-    if ($state.ExtDir) { try { [Windows.Clipboard]::SetText($state.ExtDir) } catch {} }
+    # Usa escopo $script:luminaWiz para que todos os eventos Add_Click do PowerShell 5.1 enxerguem os controles
+    $script:luminaWiz = [pscustomobject]@{
+        Dlg      = $dlg
+        Step     = 1
+        ExtDir   = (Get-LuminaExtensionPath)
+        P1       = $dlg.FindName('WizPage1')
+        P2       = $dlg.FindName('WizPage2')
+        P3       = $dlg.FindName('WizPage3')
+        P4       = $dlg.FindName('WizPage4')
+        Badge    = $dlg.FindName('WizStepBadge')
+        Prog     = $dlg.FindName('WizProgress')
+        BtnPrev  = $dlg.FindName('WizPrev')
+        BtnNext  = $dlg.FindName('WizNext')
+        S1Txt    = $dlg.FindName('WizStep1Status')
+        CopyFb   = $dlg.FindName('WizCopyFeedback')
+        TestTxt  = $dlg.FindName('WizTestStatus')
+    }
+    if ($script:luminaWiz.ExtDir) { try { [Windows.Clipboard]::SetText($script:luminaWiz.ExtDir) } catch {} }
 
-    $p1 = $dlg.FindName('WizPage1'); $p2 = $dlg.FindName('WizPage2'); $p3 = $dlg.FindName('WizPage3'); $p4 = $dlg.FindName('WizPage4')
-    $badge = $dlg.FindName('WizStepBadge'); $prog = $dlg.FindName('WizProgress')
-    $btnPrev = $dlg.FindName('WizPrev'); $btnNext = $dlg.FindName('WizNext')
-    $s1Txt = $dlg.FindName('WizStep1Status')
-
-    if ($state.ExtDir) {
-        $s1Txt.Text = "✓ Extensão oficial pronta em $($state.ExtDir)! Você já pode avançar ou clicar acima para baixar a versão mais recente do GitHub."
+    if ($script:luminaWiz.ExtDir) {
+        $script:luminaWiz.S1Txt.Text = "✓ Extensão oficial pronta em $($script:luminaWiz.ExtDir)! Clique acima para baixar a versão mais recente do GitHub ou clique em 'Próximo →'."
     } else {
-        $s1Txt.Text = 'Clique em "Baixar / Atualizar do GitHub" acima para preparar a extensão automaticamente.'
+        $script:luminaWiz.S1Txt.Text = 'Clique em "Baixar / Atualizar do GitHub" acima para baixar e preparar a extensão automaticamente.'
     }
 
-    $updateStepUI = {
-        $st = $state.Step
-        $badge.Text = "Passo $st de 4"
-        $prog.Value = $st
-        $p1.Visibility = if ($st -eq 1) { 'Visible' } else { 'Collapsed' }
-        $p2.Visibility = if ($st -eq 2) { 'Visible' } else { 'Collapsed' }
-        $p3.Visibility = if ($st -eq 3) { 'Visible' } else { 'Collapsed' }
-        $p4.Visibility = if ($st -eq 4) { 'Visible' } else { 'Collapsed' }
-        $btnPrev.Visibility = if ($st -gt 1) { 'Visible' } else { 'Collapsed' }
-        $btnNext.Content = if ($st -lt 4) { 'Próximo →' } else { 'Concluir ✓' }
+    function Update-LuminaWizStep {
+        $w = $script:luminaWiz; $st = $w.Step
+        $w.Badge.Text = "Passo $st de 4"
+        $w.Prog.Value = $st
+        $w.P1.Visibility = if ($st -eq 1) { 'Visible' } else { 'Collapsed' }
+        $w.P2.Visibility = if ($st -eq 2) { 'Visible' } else { 'Collapsed' }
+        $w.P3.Visibility = if ($st -eq 3) { 'Visible' } else { 'Collapsed' }
+        $w.P4.Visibility = if ($st -eq 4) { 'Visible' } else { 'Collapsed' }
+        $w.BtnPrev.Visibility = if ($st -gt 1) { 'Visible' } else { 'Collapsed' }
+        $w.BtnNext.Content = if ($st -lt 4) { 'Próximo →' } else { 'Concluir ✓' }
     }
 
     $dlg.FindName('WizBtnDownload').Add_Click({
-        $s1Txt.Text = 'Baixando extensão oficial do GitHub…'
+        $w = $script:luminaWiz
+        $w.S1Txt.Text = 'Baixando extensão oficial do GitHub (lzteamproject/lumina-studio)…'
+        $w.Dlg.Dispatcher.Invoke([Action]{}, [Windows.Threading.DispatcherPriority]::Render)
         $r = Install-PulseLyricsExtensionFromGitHub (Get-LuminaDefaultRepo)
         if ($r.Ok) {
-            $state.ExtDir = $r.Path
+            $w.ExtDir = $r.Path
             try { [Windows.Clipboard]::SetText($r.Path) } catch {}
-            $s1Txt.Text = "✓ Extensão pronta! Origem: $($r.Source). Caminho copiado para Ctrl+V."
+            $w.S1Txt.Text = "✓ Extensão baixada e extraída! Origem: $($r.Source). Caminho copiado para Ctrl+V — clique em 'Próximo →'."
         } else {
-            $s1Txt.Text = "Atenção: $($r.Error)"
+            $w.S1Txt.Text = "Atenção: $($r.Error)"
         }
     })
 
@@ -410,48 +446,52 @@ function Show-LuminaExtensionWizard {
             $btn.FontWeight = 'SemiBold'
             $btn.BorderThickness = New-Object Windows.Thickness(0)
             $btn.Cursor = [Windows.Input.Cursors]::Hand
-            $btn.Tag = @{ exe = $b.Exe; url = $b.Url; state = $state }
+            $btn.Tag = @{ exe = $b.Exe; url = $b.Url }
             $btn.Add_Click({
                 $d = $this.Tag
-                if ($d.state.ExtDir) { try { [Windows.Clipboard]::SetText($d.state.ExtDir) } catch {} }
+                if ($script:luminaWiz.ExtDir) { try { [Windows.Clipboard]::SetText($script:luminaWiz.ExtDir) } catch {} }
                 Start-Process -FilePath $d.exe -ArgumentList $d.url
             })
             [void]$bPanel.Children.Add($btn)
         }
     }
 
-    $copyFb = $dlg.FindName('WizCopyFeedback')
     $dlg.FindName('WizCopyPath').Add_Click({
-        if ($state.ExtDir) {
-            try { [Windows.Clipboard]::SetText($state.ExtDir) } catch {}
-            $copyFb.Text = '✓ Copiado agora! Basta pressionar Ctrl+V.'
+        $w = $script:luminaWiz
+        if ($w.ExtDir) {
+            try { [Windows.Clipboard]::SetText($w.ExtDir) } catch {}
+            $w.CopyFb.Text = '✓ Copiado agora! Basta pressionar Ctrl+V.'
         }
     })
 
-    $stTxt = $dlg.FindName('WizTestStatus')
     $dlg.FindName('WizOpenYtm').Add_Click({ Start-Process 'https://music.youtube.com/' })
     $dlg.FindName('WizTestBtn').Add_Click({
+        $w = $script:luminaWiz
+        $wc = $null
         try {
-            $st = Invoke-RestMethod -Uri 'http://127.0.0.1:38372/state' -TimeoutSec 2 -ErrorAction Stop
+            $wc = New-Object System.Net.WebClient
+            $wc.Encoding = [System.Text.Encoding]::UTF8
+            $raw = $wc.DownloadString('http://127.0.0.1:38372/state')
+            $st = $raw | ConvertFrom-Json
             if ($st -and $st.title) {
-                $stTxt.Text = "✓ Tudo conectado! Recebendo ao vivo: $($st.title) — $($st.artist)"
+                $w.TestTxt.Text = "✓ Tudo conectado! Recebendo ao vivo: $($st.title) — $($st.artist)"
             } else {
-                $stTxt.Text = '✓ Bridge ativa! Dê play em uma música no YouTube Music e clique em Testar novamente.'
+                $w.TestTxt.Text = '✓ Bridge ativa na porta 38372! Dê play em uma música no YouTube Music e clique em Testar novamente.'
             }
         } catch {
-            $stTxt.Text = '○ Bridge ainda iniciando… tente clicar em Testar conexão novamente.'
-        }
+            $w.TestTxt.Text = '○ Bridge ainda iniciando… tente clicar em Testar conexão novamente.'
+        } finally { if ($wc) { $wc.Dispose() } }
     })
 
-    $btnPrev.Add_Click({
-        if ($state.Step -gt 1) { $state.Step--; & $updateStepUI }
+    $script:luminaWiz.BtnPrev.Add_Click({
+        if ($script:luminaWiz.Step -gt 1) { $script:luminaWiz.Step--; Update-LuminaWizStep }
     })
-    $btnNext.Add_Click({
-        if ($state.Step -lt 4) { $state.Step++; & $updateStepUI }
-        else { $dlg.Close() }
+    $script:luminaWiz.BtnNext.Add_Click({
+        if ($script:luminaWiz.Step -lt 4) { $script:luminaWiz.Step++; Update-LuminaWizStep }
+        else { $script:luminaWiz.Dlg.Close() }
     })
 
-    & $updateStepUI
+    Update-LuminaWizStep
     [void]$dlg.ShowDialog()
 }
 
