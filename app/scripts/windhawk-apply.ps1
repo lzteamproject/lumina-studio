@@ -75,7 +75,7 @@ try {
             # 2. Lê metadados (@version, @include, @exclude, @architecture, @compilerOptions)
             Set-WhProg 35 'Preparando…'
             $lines = [IO.File]::ReadAllLines($srcPath)
-            $ver = '1.0'; $inc = @(); $exc = @(); $arch = 'x86-64'; $compOpts = ''
+            $ver = '1.0'; $inc = @(); $exc = @(); $arch = ''; $compOpts = ''
             foreach ($l in $lines) {
                 if ($l -match '//\s*==/WindhawkMod==') { break }
                 if ($l -match '^//\s*@version\s+(.+)$')         { $ver = $Matches[1].Trim() }
@@ -89,7 +89,8 @@ try {
             # 3. Localiza compilador clang++ e windhawk.lib da instalação do Windhawk
             $clang = 'C:\Program Files\Windhawk\Compiler\bin\clang++.exe'
             $engVerDir = Get-ChildItem 'C:\Program Files\Windhawk\Engine' -Directory | Sort-Object Name -Descending | Select-Object -First 1
-            $whLib = if ($engVerDir) { Join-Path $engVerDir.FullName '64\windhawk.lib' } else { '' }
+            $whLib   = if ($engVerDir) { Join-Path $engVerDir.FullName '64\windhawk.lib' } else { '' }
+            $whLib32 = if ($engVerDir) { Join-Path $engVerDir.FullName '32\windhawk.lib' } else { '' }
             if (-not (Test-Path $clang) -or -not (Test-Path $whLib)) {
                 throw 'Compilador do Windhawk não encontrado em C:\Program Files\Windhawk.'
             }
@@ -103,11 +104,12 @@ try {
                 '-x', 'c++', '-std=c++23', '-target', 'x86_64-w64-mingw32',
                 '-DUNICODE', '-D_UNICODE', '-DWINVER=0x0A00', '-D_WIN32_WINNT=0x0A00',
                 '-D_WIN32_IE=0x0A00', '-DNTDDI_VERSION=0x0A000008', '-D__USE_MINGW_ANSI_STDIO=0',
-                '-DWH_MOD', "-DWH_MOD_ID=L\`"$modId\`"", "-DWH_MOD_VERSION=L\`"$ver\`"",
+                '-DWH_MOD', "-DWH_MOD_ID=L`"$modId`"", "-DWH_MOD_VERSION=L`"$ver`"",
                 '-include', 'windhawk_api.h',
                 '-Wno-pragma-pack', '-Wno-pragma-system-header-outside-header',
                 '-O2', '-shared', $srcPath, '-x', 'none', $whLib, '-o', $dllPath
             )
+            $extra = @()
             if ($compOpts) {
                 $extra = @($compOpts -split '\s+' | Where-Object { $_ })
                 $cArgs += $extra
@@ -116,6 +118,24 @@ try {
             $errOut = & $clang @cArgs 2>&1
             if ($LASTEXITCODE -ne 0 -or -not (Test-Path $dllPath)) {
                 throw "Falha ao compilar mod '$modId': $(($errOut | Select-Object -First 3) -join ' ')"
+            }
+
+            # Compila também DLL 32-bit quando o mod suporta processos 32-bit
+            $need32 = ([string]::IsNullOrWhiteSpace($arch) -or ($arch -split '\s+' -contains 'x86'))
+            if ($need32 -and $whLib32 -and (Test-Path $whLib32)) {
+                $dll32Dir = 'C:\ProgramData\Windhawk\Engine\Mods\32'
+                New-Item -ItemType Directory -Force $dll32Dir | Out-Null
+                $dll32Path = Join-Path $dll32Dir $dllName
+                $cArgs32 = @(
+                    '-x', 'c++', '-std=c++23', '-target', 'i686-w64-mingw32',
+                    '-DUNICODE', '-D_UNICODE', '-DWINVER=0x0A00', '-D_WIN32_WINNT=0x0A00',
+                    '-D_WIN32_IE=0x0A00', '-DNTDDI_VERSION=0x0A000008', '-D__USE_MINGW_ANSI_STDIO=0',
+                    '-DWH_MOD', "-DWH_MOD_ID=L`"$modId`"", "-DWH_MOD_VERSION=L`"$ver`"",
+                    '-include', 'windhawk_api.h',
+                    '-Wno-pragma-pack', '-Wno-pragma-system-header-outside-header',
+                    '-O2', '-shared', $srcPath, '-x', 'none', $whLib32, '-o', $dll32Path
+                ) + $extra
+                $null = & $clang @cArgs32 2>&1
             }
 
             # 4. Registra o mod no Registro do Windhawk
@@ -127,7 +147,9 @@ try {
             Set-ItemProperty -Path $mp -Name Disabled           -Value 0 -Type DWord
             Set-ItemProperty -Path $mp -Name Include            -Value ($inc -join '|') -Type String
             Set-ItemProperty -Path $mp -Name Exclude            -Value ($exc -join '|') -Type String
-            Set-ItemProperty -Path $mp -Name Architecture       -Value $arch -Type String
+            if (-not [string]::IsNullOrWhiteSpace($arch)) {
+                Set-ItemProperty -Path $mp -Name Architecture   -Value $arch -Type String
+            }
             Set-ItemProperty -Path $mp -Name Version            -Value $ver -Type String
             Set-ItemProperty -Path $mp -Name SettingsChangeTime -Value $now -Type DWord
             Set-WhProg 100 'Instalado ✓'

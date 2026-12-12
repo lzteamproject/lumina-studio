@@ -125,59 +125,54 @@ function Get-WingetPath {
 }
 $winget = Get-WingetPath
 
-# 6. Windhawk + Perfil Curado
+# 6. Windhawk + Download, Compilação e Ativação Automática dos 62 Mods Padrão
 if ($InstallWindhawk) {
-    $whExe = 'C:\Program Files\Windhawk\windhawk.exe'
-    if (-not (Test-Path $whExe) -and $winget) {
-        Write-Host 'Instalando Windhawk via winget...'
-        & $winget install --id RamenSoftware.Windhawk -e --silent --accept-package-agreements --accept-source-agreements --disable-interactivity | Out-Null
-    }
-    $curatedJson = Join-Path $BaseDir 'windhawk\mods-curados.json'
-    if (Test-Path $curatedJson) {
-        Write-Host 'Aplicando configurações curadas dos mods do Windhawk...'
-        try {
-            $mods = Get-Content $curatedJson -Raw -Encoding UTF8 | ConvertFrom-Json
-            foreach ($m in $mods) {
-                $modKey = "HKLM:\SOFTWARE\Windhawk\Engine\Mods\$($m.id)"
-                $setKey = "$modKey\Settings"
-                if (Test-Path $modKey) {
-                    if (-not (Test-Path $setKey)) { New-Item -Path $setKey -Force | Out-Null }
-                    if ($m.settings) {
-                        foreach ($prop in $m.settings.PSObject.Properties) {
-                            $val = $prop.Value
-                            if ($val -is [int] -or $val -is [long]) {
-                                Set-ItemProperty -Path $setKey -Name $prop.Name -Value ([int]$val) -Type DWord -ErrorAction SilentlyContinue
-                            } elseif ($null -ne $val) {
-                                Set-ItemProperty -Path $setKey -Name $prop.Name -Value ([string]$val) -Type String -ErrorAction SilentlyContinue
-                            }
-                        }
-                    }
-                }
-            }
-        } catch {
-            Write-Warning "Erro ao aplicar perfil Windhawk: $($_.Exception.Message)"
-        }
+    $syncWhScript = Join-Path $dest 'windhawk-sync-preset.ps1'
+    if (Test-Path $syncWhScript) {
+        Write-Host 'Instalando Windhawk e sincronizando todos os 62 mods padrão...'
+        & $ps -STA -NoProfile -ExecutionPolicy Bypass -File $syncWhScript -BaseDir $BaseDir
     }
 }
 
-# 7. PulseLyrics (detecta Wallpaper Engine automaticamente)
-if ($InstallKineticLyrics) {
-    $weRoots = @(
-        'C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine\projects\myprojects',
-        'C:\Program Files\Steam\steamapps\common\wallpaper_engine\projects\myprojects',
-        'D:\SteamLibrary\steamapps\common\wallpaper_engine\projects\myprojects',
-        'E:\SteamLibrary\steamapps\common\wallpaper_engine\projects\myprojects'
-    )
-    $weTarget = $weRoots | Where-Object { Test-Path $_ } | Select-Object -First 1
-    $srcWe = Join-Path $BaseDir 'extras\kinetic-lyrics-ytm'
-    if ($weTarget -and (Test-Path $srcWe)) {
-        Write-Host "Wallpaper Engine detectado em $weTarget — instalando kinetic_lyrics_ytm..."
-        $destWe = Join-Path $weTarget 'kinetic_lyrics_ytm'
-        New-Item -ItemType Directory -Force $destWe | Out-Null
-        Copy-Item "$srcWe\*" $destWe -Recurse -Force
-    } else {
-        Write-Host 'Wallpaper Engine não detectado — arquivos do Kinetic Lyrics mantidos em extras\ para uso futuro.'
+# 7. PulseLyrics + KineticLyricsBridge.exe + Extensão YTM (instalados e iniciados por padrão!)
+$bridgeExe = Join-Path $BaseDir 'extras\kinetic-lyrics-bridge\KineticLyricsBridge.exe'
+if (Test-Path $bridgeExe) {
+    Write-Host 'Configurando inicialização automática do KineticLyricsBridge.exe com o Windows...'
+    try {
+        Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name 'KineticLyricsYtmBridge' -Value "`"$bridgeExe`"" -Type String -Force
+    } catch {}
+    if (-not (Get-Process -Name 'KineticLyricsBridge' -ErrorAction SilentlyContinue)) {
+        try { Start-Process -FilePath 'explorer.exe' -ArgumentList "`"$bridgeExe`"" } catch {}
     }
+}
+
+# Detecta Wallpaper Engine em QUALQUER disco (C:..Z:) e instala PulseLyrics + ativa Media Integration
+$weRoots = @(
+    'C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine',
+    'C:\Program Files\Steam\steamapps\common\wallpaper_engine'
+) + (Get-PSDrive -PSProvider FileSystem | ForEach-Object {
+    Join-Path $_.Root 'SteamLibrary\steamapps\common\wallpaper_engine'
+    Join-Path $_.Root 'Steam\steamapps\common\wallpaper_engine'
+})
+$weBase = $weRoots | Where-Object { Test-Path (Join-Path $_ 'projects\myprojects') } | Select-Object -First 1
+$srcWe = Join-Path $BaseDir 'extras\kinetic-lyrics-ytm'
+if ($weBase -and (Test-Path $srcWe)) {
+    $destWe = Join-Path $weBase 'projects\myprojects\kinetic_lyrics_ytm'
+    Write-Host "Wallpaper Engine detectado em $weBase — instalando PulseLyrics..."
+    New-Item -ItemType Directory -Force $destWe | Out-Null
+    Copy-Item "$srcWe\*" $destWe -Recurse -Force
+    $weCfgFile = Join-Path $weBase 'config.json'
+    if (Test-Path $weCfgFile) {
+        try {
+            $weRaw = [IO.File]::ReadAllText($weCfgFile)
+            if ($weRaw -match '"mediaintegration"\s*:\s*false') {
+                $weRaw = $weRaw -replace '"mediaintegration"\s*:\s*false', '"mediaintegration" : true'
+                [IO.File]::WriteAllText($weCfgFile, $weRaw, [Text.UTF8Encoding]::new($false))
+            }
+        } catch {}
+    }
+} else {
+    Write-Host 'Wallpaper Engine não detectado — arquivos do PulseLyrics mantidos em extras\ para uso futuro.'
 }
 
 # 8. Áudio FX (Equalizer APO)

@@ -3,11 +3,50 @@ let inflight = false;
 let pendingPayload = null;
 let offlineUntil = 0;
 
+// Built-in standalone synced-lyrics cache (works 100% without Better Lyrics!)
+const lrcCache = new Map();
+const lrcFetching = new Set();
+
+async function fetchStandaloneLrc(trackKey, title, artist, duration) {
+  if (!title || lrcCache.has(trackKey) || lrcFetching.has(trackKey)) return;
+  lrcFetching.add(trackKey);
+  try {
+    const cleanT = String(title).replace(/\s*[\(\[][^)\]]*(official|video|audio|lyrics|visualizer|hd|4k)[^)\]]*[\)\]]/gi, "").trim();
+    const cleanA = String(artist || "").replace(/\s*-\s*Topic$/i, "").trim();
+    const u = new URL("https://lrclib.net/api/search");
+    u.searchParams.set("track_name", cleanT);
+    if (cleanA) u.searchParams.set("artist_name", cleanA);
+    const res = await fetch(u.toString(), { headers: { "Accept": "application/json" } });
+    if (res.ok) {
+      const arr = await res.json();
+      if (Array.isArray(arr) && arr.length) {
+        const withSync = arr.filter((x) => x && x.syncedLyrics && x.syncedLyrics.length > 30);
+        let best = withSync[0] || null;
+        if (withSync.length > 1 && duration > 0) {
+          best = withSync.sort((a, b) => Math.abs((a.duration || 0) - duration) - Math.abs((b.duration || 0) - duration))[0];
+        }
+        if (best && best.syncedLyrics) {
+          lrcCache.set(trackKey, best.syncedLyrics);
+          if (lrcCache.size > 80) {
+            const firstKey = lrcCache.keys().next().value;
+            lrcCache.delete(firstKey);
+          }
+          return;
+        }
+      }
+    }
+    lrcCache.set(trackKey, "");
+  } catch (_) {
+  } finally {
+    lrcFetching.delete(trackKey);
+  }
+}
+
 async function postJson(path, data) {
   const now = Date.now();
   if (now < offlineUntil) return false;
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 800);
+  const timer = setTimeout(() => ctrl.abort(), 900);
   try {
     const res = await fetch(BRIDGE_BASE + path, {
       method: "POST",
@@ -20,8 +59,8 @@ async function postJson(path, data) {
       return true;
     }
   } catch (_) {
-    // Bridge offline: back off 5 seconds so we never spam local TCP sockets
-    offlineUntil = Date.now() + 5000;
+    // Retry quickly (2s) so as soon as KineticLyricsBridge.exe is up, connection is instant!
+    offlineUntil = Date.now() + 2000;
   } finally {
     clearTimeout(timer);
   }
@@ -37,6 +76,18 @@ async function flushState() {
   inflight = true;
   const payload = pendingPayload;
   pendingPayload = null;
+
+  const trackKey = payload.videoId || `${payload.title}|${payload.artist}`;
+  if (!payload.liveLrc && trackKey) {
+    const cached = lrcCache.get(trackKey);
+    if (cached) {
+      payload.liveLrc = cached;
+      payload.liveSource = "pulselyrics-lrclib";
+    } else {
+      fetchStandaloneLrc(trackKey, payload.title, payload.artist, payload.duration || 0);
+    }
+  }
+
   const ok = await postJson("/state", payload);
   inflight = false;
   if (ok && pendingPayload) flushState();

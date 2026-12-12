@@ -981,7 +981,8 @@ function Get-Seed {
                   <TextBlock x:Name="TxtWhSummary" Text="Carregando mods do Windhawk…" FontSize="12.5" Margin="0,2,0,0" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap"/>
                 </StackPanel>
                 <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
-                  <Button x:Name="BtnWhOpenApp" Style="{StaticResource Pill}" Content="Abrir Windhawk" Margin="0,0,6,0"/>
+                  <Button x:Name="BtnWhSyncPreset" Style="{StaticResource Pill}" Content="⬇ Sincronizar 62 Mods Padrão" Margin="0,0,6,0" ToolTip="Baixa, compila e ativa automaticamente todos os 62 mods e configurações padrão do Lumina Studio"/>
+                  <Button x:Name="BtnWhOpenApp" Style="{StaticResource PillTonal}" Content="Abrir Windhawk" Margin="0,0,6,0"/>
                   <Button x:Name="BtnWhCatalog" Style="{StaticResource PillTonal}" Content="Catálogo" Margin="0,0,6,0"/>
                   <Button x:Name="BtnWhRefresh" Style="{StaticResource PillTonal}" Content="Atualizar"/>
                 </WrapPanel>
@@ -4324,6 +4325,20 @@ $ui.BtnWhAddExclude.Add_Click({
     Show-ApplyingStatus 'Aplicando…'
     if (Invoke-WindhawkAction @{ op = 'addExclude'; proc = $np }) { Update-WindhawkTab; Show-AppliedStatus 'Aplicado' }
 })
+$ui.BtnWhSyncPreset.Add_Click({
+    $syncScript = Join-Path $PSScriptRoot 'windhawk-sync-preset.ps1'
+    if (-not (Test-Path $syncScript)) { Set-Status 'Script windhawk-sync-preset.ps1 não encontrado.'; return }
+    Set-Status 'Iniciando download e compilação automática dos 62 mods padrão do Windhawk…'
+    $ps = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
+    try {
+        $p = Start-Process -FilePath $ps -ArgumentList "-STA -NoProfile -ExecutionPolicy Bypass -File `"$syncScript`" -BaseDir `"$base`"" -Verb RunAs -PassThru -WindowStyle Hidden
+        $p.WaitForExit()
+        Update-WindhawkTab
+        Set-Status 'Todos os 62 mods padrão do Windhawk foram sincronizados e aplicados!'
+    } catch {
+        Set-Status 'Sincronização cancelada pelo usuário (UAC).'
+    }
+})
 $ui.BtnWhOpenApp.Add_Click({ [void](Open-WindhawkUI) })
 $ui.BtnWhCatalog.Add_Click({ Set-WhSubTab 'catalog'; Update-WindhawkCatalog })
 $ui.BtnWhRefresh.Add_Click({ Update-WindhawkTab; Show-AppliedStatus 'Aplicado' })
@@ -4793,11 +4808,69 @@ if ($ui.SwWhAlert) {
     })
 }
 
+function Test-FirstRunYtmExtensionPrompt {
+    try {
+        Ensure-KineticBridgeRunning
+        if ($script:cfg.extPromptedOnce -eq $true) { return }
+        # Se a extensão já conectou à Bridge alguma vez (tem title em /state), marca como concluído automaticamente!
+        try {
+            $wc = New-Object System.Net.WebClient
+            $stRaw = $wc.DownloadString('http://127.0.0.1:38372/state')
+            $wc.Dispose()
+            if ($stRaw -match '"title"\s*:\s*"[^"]+"') {
+                Set-CfgSafe 'extPromptedOnce' $true; Save-Config
+                return
+            }
+        } catch {}
+
+        $dlg = New-Object Windows.Window
+        $dlg.Title = 'Lumina Studio — Ativar Extensão YouTube Music'
+        $dlg.Width = 490; $dlg.Height = 275; $dlg.ResizeMode = 'NoResize'
+        $dlg.WindowStartupLocation = 'CenterOwner'; $dlg.Owner = $win
+        foreach ($rk in $win.Resources.Keys) { try { $dlg.Resources[$rk] = $win.Resources[$rk] } catch {} }
+        $dlg.Background = $win.Resources['Bg']; $dlg.Foreground = $win.Resources['OnSurface']
+        $dlg.FontFamily = New-Object Windows.Media.FontFamily 'Segoe UI Variable Text, Segoe UI'
+
+        $root = New-Object Windows.Controls.StackPanel; $root.Margin = Th '22,18,22,18'
+        $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = 'Conectar YouTube Music ao PulseLyrics'; $t1.FontSize = 17.5; $t1.FontWeight = 'SemiBold'; $t1.Foreground = $win.Resources['Primary']
+        $t2 = New-Object Windows.Controls.TextBlock
+        $t2.Text = 'O serviço PulseLyrics Bridge (.exe) já está instalado e rodando automaticamente! Deseja ativar agora a extensão oficial no seu navegador? (Funciona 100% sozinha — não precisa do Better Lyrics).'
+        $t2.FontSize = 12.5; $t2.Foreground = $win.Resources['OnSurface']; $t2.TextWrapping = 'Wrap'; $t2.Margin = Th '0,10,0,14'
+
+        $cbDont = New-Object Windows.Controls.CheckBox
+        $cbDont.Content = 'Não mostrar novamente'; $cbDont.IsChecked = $true; $cbDont.Foreground = $win.Resources['OnSurfaceVar']; $cbDont.FontSize = 12.5; $cbDont.Margin = Th '0,0,0,18'
+
+        $btnRow = New-Object Windows.Controls.StackPanel; $btnRow.Orientation = 'Horizontal'; $btnRow.HorizontalAlignment = 'Right'
+        $bLater = New-Object Windows.Controls.Button; $bLater.Content = 'Depois'; $bLater.Style = $dlg.Resources['PillTonal']; $bLater.Margin = Th '0,0,10,0'
+        $bNow   = New-Object Windows.Controls.Button; $bNow.Content = 'Ativar no Navegador agora'; $bNow.Style = $dlg.Resources['Pill']
+        [void]$btnRow.Children.Add($bLater); [void]$btnRow.Children.Add($bNow)
+
+        [void]$root.Children.Add($t1); [void]$root.Children.Add($t2); [void]$root.Children.Add($cbDont); [void]$root.Children.Add($btnRow)
+        $dlg.Content = $root
+
+        $script:extPromptState = @{ dlg = $dlg; cb = $cbDont; openWiz = $false }
+        $bLater.Add_Click({
+            if ($script:extPromptState.cb.IsChecked) { Set-CfgSafe 'extPromptedOnce' $true; Save-Config }
+            $script:extPromptState.dlg.Close()
+        })
+        $bNow.Add_Click({
+            Set-CfgSafe 'extPromptedOnce' $true; Save-Config
+            $script:extPromptState.openWiz = $true
+            $script:extPromptState.dlg.Close()
+        })
+        [void]$dlg.ShowDialog()
+        if ($script:extPromptState.openWiz) { Show-LuminaExtensionWizard }
+    } catch {}
+}
+
 $task = try { $sch = New-Object -ComObject Schedule.Service; $sch.Connect(); $sch.GetFolder('\').GetTask('Monet Icon Pack') } catch { $null }
 Update-Theme
 $win.Add_ContentRendered({
     Update-ResponsiveLayout; Refresh-All; Load-Walls
-    $win.Dispatcher.BeginInvoke([Action]{ Test-WindhawkRunningAndPrompt }, [Windows.Threading.DispatcherPriority]::Background) | Out-Null
+    $win.Dispatcher.BeginInvoke([Action]{
+        Test-WindhawkRunningAndPrompt
+        Test-FirstRunYtmExtensionPrompt
+    }, [Windows.Threading.DispatcherPriority]::Background) | Out-Null
 })
 if (-not $task) { Show-AppliedStatus 'Atenção: sincronização não instalada' }
 $win.Dispatcher.Add_UnhandledException({

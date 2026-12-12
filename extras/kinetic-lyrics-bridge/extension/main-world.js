@@ -29,11 +29,36 @@
 
   function isAdPlaying() {
     const bar = document.querySelector("ytmusic-player-bar");
-    return !!(bar && bar.hasAttribute("is-advertisement"));
+    if (bar && bar.hasAttribute("is-advertisement")) return true;
+    const player = document.getElementById("movie_player");
+    return !!(player && player.classList && player.classList.contains("ad-showing"));
+  }
+
+  function getDomTrackFallback() {
+    let title = "";
+    let artist = "";
+    let album = "";
+    let artwork = "";
+    try {
+      const tEl = document.querySelector("ytmusic-player-bar yt-formatted-string.title");
+      if (tEl && tEl.textContent) title = tEl.textContent.trim();
+      const byEl = document.querySelector("ytmusic-player-bar .byline");
+      if (byEl && byEl.textContent) {
+        const parts = byEl.textContent.split("•").map((x) => x.trim()).filter(Boolean);
+        if (parts[0]) artist = parts[0];
+        if (parts[1]) album = parts[1];
+      }
+      const img = document.querySelector("ytmusic-player-bar img.image, ytmusic-player-bar #img");
+      if (img && img.src && !img.src.startsWith("data:")) {
+        artwork = img.src.replace(/=w\d+-h\d+[^&?]*/g, "=w544-h544");
+      }
+    } catch (_) {}
+    return { title, artist, album, thumbnail: artwork };
   }
 
   function getMediaSessionInfo() {
     const ms = navigator.mediaSession && navigator.mediaSession.metadata;
+    const dom = getDomTrackFallback();
     let artwork = "";
     if (ms && Array.isArray(ms.artwork) && ms.artwork.length) {
       let best = ms.artwork[ms.artwork.length - 1];
@@ -47,34 +72,45 @@
       }
       artwork = (best && best.src) || "";
     }
-    if (!artwork) {
-      const img = document.querySelector("ytmusic-player-bar img.image");
-      if (img && img.src && !img.src.startsWith("data:")) artwork = img.src;
-    }
+    if (!artwork) artwork = dom.thumbnail;
     return {
-      title: (ms && ms.title) || "",
-      artist: (ms && ms.artist) || "",
-      album: (ms && ms.album) || "",
+      title: (ms && ms.title) || dom.title || "",
+      artist: (ms && ms.artist) || dom.artist || "",
+      album: (ms && ms.album) || dom.album || "",
       thumbnail: artwork
     };
   }
 
-  // Extract manual YouTube Captions at most ONCE per videoId (never hammer timedtext API!)
-  async function fetchYtCaptions(videoId, audioTrackData) {
-    if (!videoId || videoId === attemptedCaptionsVid) return;
-    const tracks = audioTrackData && Array.isArray(audioTrackData.captionTracks) ? audioTrackData.captionTracks : [];
-    if (!tracks.length) return;
-    attemptedCaptionsVid = videoId;
-    const manual = tracks.filter((t) => {
-      const name = String(t.displayName || t.name || "");
-      return t.url && t.kind !== "asr" && !/auto-generated|gerad/i.test(name);
-    });
-    if (!manual.length) return;
+  function getCaptionTracksFromPlayer(player, audioTrackData) {
+    if (audioTrackData && Array.isArray(audioTrackData.captionTracks) && audioTrackData.captionTracks.length) {
+      return audioTrackData.captionTracks;
+    }
     try {
-      const asr = tracks.find((t) => t.kind === "asr" || /auto-generated/i.test(String(t.displayName || "")));
-      const lang = asr ? asr.languageCode : null;
-      const picked = (lang && manual.find((t) => t.languageCode === lang || String(t.languageCode || "").startsWith(lang))) || manual[0];
-      const u = new URL(picked.url);
+      if (player && typeof player.getPlayerResponse === "function") {
+        const pr = player.getPlayerResponse();
+        const list = pr && pr.captions && pr.captions.playerCaptionsTracklistRenderer && pr.captions.playerCaptionsTracklistRenderer.captionTracks;
+        if (Array.isArray(list) && list.length) return list;
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  // Extract YouTube Captions ONCE per videoId (prefers manual captions, falls back to ASR/CC!)
+  async function fetchYtCaptions(videoId, tracks) {
+    if (!videoId || videoId === attemptedCaptionsVid) return;
+    if (!Array.isArray(tracks) || !tracks.length) return;
+    attemptedCaptionsVid = videoId;
+    const valid = tracks.filter((t) => t && (t.url || t.baseUrl));
+    if (!valid.length) return;
+    const manual = valid.filter((t) => {
+      const name = String((t.name && t.name.simpleText) || t.displayName || t.name || "");
+      return t.kind !== "asr" && !/auto-generated|gerad/i.test(name);
+    });
+    const picked = manual[0] || valid[0];
+    const rawUrl = picked.url || picked.baseUrl;
+    if (!rawUrl) return;
+    try {
+      const u = new URL(rawUrl, location.origin);
       u.searchParams.set("fmt", "json3");
       const res = await fetch(u.toString());
       if (!res.ok) return;
@@ -98,8 +134,8 @@
     } catch (_) {}
   }
 
-  // Optional DOM capture if Better Lyrics exposes timed .blyrics--line elements (throttled to <= once per 1.5s)
-  function readBetterLyricsDom(videoId) {
+  // Optional bonus capture if Better Lyrics happens to be installed (100% optional!)
+  function readOptionalDomLyrics(videoId) {
     if (!videoId) return "";
     if (cachedDomVid === videoId && cachedDomLrc) return cachedDomLrc;
     const now = Date.now();
@@ -107,31 +143,32 @@
     lastDomCheckAt = now;
     try {
       const nodes = document.querySelectorAll(".blyrics--line[data-time]");
-      if (!nodes || nodes.length < 3) return "";
-      const out = [];
-      for (const line of nodes) {
-        const lt = parseFloat(line.getAttribute("data-time"));
-        if (!isFinite(lt)) continue;
-        const wordEls = line.querySelectorAll(".blyrics--word[data-time], span[data-time]");
-        if (wordEls.length) {
-          const ws = [];
-          for (const w of wordEls) {
-            const wt = parseFloat(w.getAttribute("data-time"));
-            const txt = (w.textContent || "").replace(/\s+/g, " ").trim();
-            if (isFinite(wt) && txt) ws.push(`<${fmtT(wt)}>${txt}`);
+      if (nodes && nodes.length >= 3) {
+        const out = [];
+        for (const line of nodes) {
+          const lt = parseFloat(line.getAttribute("data-time"));
+          if (!isFinite(lt)) continue;
+          const wordEls = line.querySelectorAll(".blyrics--word[data-time], span[data-time]");
+          if (wordEls.length) {
+            const ws = [];
+            for (const w of wordEls) {
+              const wt = parseFloat(w.getAttribute("data-time"));
+              const txt = (w.textContent || "").replace(/\s+/g, " ").trim();
+              if (isFinite(wt) && txt) ws.push(`<${fmtT(wt)}>${txt}`);
+            }
+            if (ws.length) {
+              out.push(`[${fmtT(lt)}]${ws.join(" ")}`);
+              continue;
+            }
           }
-          if (ws.length) {
-            out.push(`[${fmtT(lt)}]${ws.join(" ")}`);
-            continue;
-          }
+          const txt = (line.textContent || "").replace(/\s+/g, " ").trim();
+          if (txt) out.push(`[${fmtT(lt)}]${txt}`);
         }
-        const txt = (line.textContent || "").replace(/\s+/g, " ").trim();
-        if (txt) out.push(`[${fmtT(lt)}]${txt}`);
-      }
-      if (out.length >= 3) {
-        cachedDomVid = videoId;
-        cachedDomLrc = out.join("\n");
-        return cachedDomLrc;
+        if (out.length >= 3) {
+          cachedDomVid = videoId;
+          cachedDomLrc = out.join("\n");
+          return cachedDomLrc;
+        }
       }
     } catch (_) {}
     return "";
@@ -152,70 +189,73 @@
     let playbackRate = 1;
     let audioTrackData = null;
 
-    // Prefer fresh Better Lyrics event snapshot if recent (< 3s)
-    if (lastBlyrics && Date.now() - lastBlyrics._at < 3000) {
-      videoId = lastBlyrics.videoId || "";
-      title = lastBlyrics.song || "";
-      artist = lastBlyrics.artist || "";
-      duration = Number(lastBlyrics.duration) || 0;
-      audioTrackData = lastBlyrics.audioTrackData || null;
-      playbackRate = Number(lastBlyrics.playbackRate) || 1;
-      playing = !!lastBlyrics.playing;
-      currentTime = Number(lastBlyrics.currentTime) || 0;
+    // 1) Direct native HTML5 <video> state (100% standalone — never needs Better Lyrics!)
+    if (video) {
+      if (isFinite(video.currentTime) && video.currentTime >= 0) currentTime = video.currentTime;
+      if (isFinite(video.duration) && video.duration > 0) duration = video.duration;
+      if (isFinite(video.playbackRate) && video.playbackRate > 0) playbackRate = video.playbackRate;
+      playing = !video.paused && !video.ended && video.readyState >= 2;
     }
 
-    // Refine with live #movie_player and <video> for exact currentTime
+    // 2) Native YouTube Music #movie_player API
     if (player && typeof player.getVideoData === "function") {
       try {
         const vd = player.getVideoData();
         if (vd) {
           if (vd.video_id) videoId = vd.video_id;
-          if (!title && vd.title) title = vd.title;
-          if (!artist && vd.author) artist = vd.author;
+          if (vd.title) title = vd.title;
+          if (vd.author) artist = vd.author;
         }
         if (!duration && typeof player.getDuration === "function") {
           const d = Number(player.getDuration());
           if (isFinite(d) && d > 0) duration = d;
         }
-        if (!audioTrackData && typeof player.getAudioTrack === "function") {
+        if (typeof player.getAudioTrack === "function") {
           audioTrackData = player.getAudioTrack();
         }
-        if (typeof player.getPlayerStateObject === "function") {
-          const st = player.getPlayerStateObject();
-          if (st) playing = !!(st.isPlaying && !st.isBuffering && !st.isSeeking && !st.isUiSeeking);
+        if (!video && typeof player.getPlayerState === "function") {
+          playing = player.getPlayerState() === 1;
         }
-        if (typeof player.getCurrentTime === "function") {
+        if (!video && typeof player.getCurrentTime === "function") {
           const ct = Number(player.getCurrentTime());
           if (isFinite(ct) && ct >= 0) currentTime = ct;
         }
       } catch (_) {}
     }
 
-    if (video) {
-      if (isFinite(video.currentTime) && video.currentTime >= 0) currentTime = video.currentTime;
-      if (!duration && isFinite(video.duration) && video.duration > 0) duration = video.duration;
-      if (isFinite(video.playbackRate) && video.playbackRate > 0) playbackRate = video.playbackRate;
-      if (video.paused || video.ended) playing = false;
+    // 3) Prefer clean MediaSession / player-bar metadata over raw YouTube channel names (e.g. "Artist - Topic")
+    if (ms.title) title = ms.title;
+    if (ms.artist) artist = ms.artist;
+
+    // 4) Optional bonus override if Better Lyrics event arrived recently (< 2.5s)
+    if (lastBlyrics && Date.now() - lastBlyrics._at < 2500) {
+      if (!videoId && lastBlyrics.videoId) videoId = lastBlyrics.videoId;
+      if (!title && lastBlyrics.song) title = lastBlyrics.song;
+      if (!artist && lastBlyrics.artist) artist = lastBlyrics.artist;
+      if (!audioTrackData && lastBlyrics.audioTrackData) audioTrackData = lastBlyrics.audioTrackData;
     }
 
-    if (!title) title = ms.title;
-    if (!artist) artist = ms.artist;
     if (!videoId) {
       try { videoId = new URLSearchParams(location.search).get("v") || ""; } catch (_) {}
     }
+    if (!videoId && ms.thumbnail) {
+      const m = ms.thumbnail.match(/\/vi(?:_webp)?\/([a-zA-Z0-9_-]{11})\//);
+      if (m) videoId = m[1];
+    }
     if (!title) return null;
 
+    const capTracks = getCaptionTracksFromPlayer(player, audioTrackData);
     if (videoId && videoId !== lastVideoId) {
       lastVideoId = videoId;
       cachedDomVid = "";
       cachedDomLrc = "";
       lastDomCheckAt = 0;
-      if (audioTrackData) fetchYtCaptions(videoId, audioTrackData);
-    } else if (videoId && audioTrackData && attemptedCaptionsVid !== videoId) {
-      fetchYtCaptions(videoId, audioTrackData);
+      if (capTracks.length) fetchYtCaptions(videoId, capTracks);
+    } else if (videoId && capTracks.length && attemptedCaptionsVid !== videoId) {
+      fetchYtCaptions(videoId, capTracks);
     }
 
-    const liveLrc = readBetterLyricsDom(videoId);
+    const liveLrc = readOptionalDomLyrics(videoId);
     lastWasPlaying = playing;
 
     return {
@@ -232,13 +272,13 @@
       sentAt: Date.now(),
       captionsLrc: cachedCaptionsVid === videoId ? cachedCaptionsLrc : "",
       liveLrc: liveLrc || "",
-      liveSource: liveLrc ? "betterlyrics-live" : ""
+      liveSource: liveLrc ? "ytm-dom" : ""
     };
   }
 
   function sendSnapshot(force) {
     const now = Date.now();
-    if (!force && now - lastSentAt < 320) return;
+    if (!force && now - lastSentAt < 260) return;
     const state = collectState();
     if (!state) return;
     if (!force && !state.playing) {
@@ -251,23 +291,16 @@
     postBridge("STATE", state);
   }
 
-  // Listen to Better Lyrics' official player snapshot event (THROTTLED — Better Lyrics fires this up to 60x/s!)
   document.addEventListener("blyrics-send-player-time", (ev) => {
     if (ev && ev.detail) {
-      const prevVid = lastBlyrics && lastBlyrics.videoId;
-      const prevPlay = lastBlyrics && !!lastBlyrics.playing;
       lastBlyrics = { ...ev.detail, _at: Date.now() };
-      const changed = (ev.detail.videoId && ev.detail.videoId !== prevVid) || (!!ev.detail.playing !== prevPlay);
-      sendSnapshot(changed);
     }
   });
 
-  // Instant detection on YouTube SPA navigation & player bar track switches
   window.addEventListener("yt-navigate-finish", () => {
     setTimeout(() => sendSnapshot(true), 40);
   });
 
-  // Attach directly to <video> events for instant seek / play / pause / track-switch response
   let boundVideo = null;
   function bindVideo() {
     const v = document.querySelector("#movie_player video") || document.querySelector("video");
@@ -278,12 +311,13 @@
     }
   }
 
-  let lastTitleFast = "";
+  let lastTrackKeyFast = "";
   setInterval(() => {
     bindVideo();
-    const t = (navigator.mediaSession && navigator.mediaSession.metadata && navigator.mediaSession.metadata.title) || "";
-    const changed = !!(t && t !== lastTitleFast);
-    if (changed) lastTitleFast = t;
+    const ms = getMediaSessionInfo();
+    const tk = `${ms.title}|${ms.artist}`;
+    const changed = !!(ms.title && tk !== lastTrackKeyFast);
+    if (changed) lastTrackKeyFast = tk;
     sendSnapshot(changed);
   }, 220);
 

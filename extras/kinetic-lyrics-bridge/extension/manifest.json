@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "Kinetic Lyrics — YouTube Music & Better Lyrics Bridge",
+  "name": "PulseLyrics — YouTube Music Live Bridge",
   "version": "1.0.2",
-  "description": "Envia em tempo real o tempo exato, videoId, capa, legendas do YouTube e letras do Better Lyrics para o wallpaper Kinetic Lyrics no Wallpaper Engine.",
+  "description": "Sincroniza automaticamente o YouTube Music em tempo real com o wallpaper PulseLyrics / Lumina Studio (funciona 100% puro, sem precisar do Better Lyrics).",
   "host_permissions": [
     "http://127.0.0.1/*",
-    "https://music.youtube.com/*"
+    "https://music.youtube.com/*",
+    "https://lrclib.net/*"
   ],
   "background": {
     "service_worker": "background.js"

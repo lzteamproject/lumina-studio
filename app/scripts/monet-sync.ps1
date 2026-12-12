@@ -206,7 +206,17 @@ function Check-GameMode {
     }
 }
 
+function Ensure-BridgeAlive {
+    try {
+        if (-not (Get-Process -Name 'KineticLyricsBridge' -ErrorAction SilentlyContinue)) {
+            $bExe = 'C:\ProgramData\MonetIconPack\extras\kinetic-lyrics-bridge\KineticLyricsBridge.exe'
+            if (Test-Path $bExe) { Start-Process -FilePath $bExe -WindowStyle Hidden -ErrorAction SilentlyContinue }
+        }
+    } catch {}
+}
+
 Write-Log "vigia iniciado (Wallpaper Engine: $weConfig)"
+Ensure-BridgeAlive
 Start-Sleep -Seconds 15
 Update-Pack
 
@@ -239,6 +249,7 @@ while ($true) {
     $waitMs = if ($c -and $c.fonteCor -eq 'musica') { 4000 } else { 15000 }
     if ($watch.Wait($waitMs) -eq -1) {
         $tick++
+        Ensure-BridgeAlive
         Check-MusicMonet
         if ($waitMs -eq 15000 -or ($tick % 4 -eq 0)) { Check-GameMode }
         if (($waitMs -eq 15000 -and ($tick % 4 -eq 0)) -or ($waitMs -eq 4000 -and ($tick % 15 -eq 0))) { Set-AutoTheme }

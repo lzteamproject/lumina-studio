@@ -27,6 +27,13 @@ Todas as mudanças notáveis do **Lumina Studio** (by `lzteamproject`) e do wall
 - **Efeito Fisheye / Lente Curva 3D mais profundo:** centro mais recuado e laterais/cantos mais projetados para frente, criando sensação de profundidade 3D mais envolvente.
 
 ### 🎨 Novidades no **Lumina Studio**
+- **Bridge `.exe` + Extensão YouTube Music 100% Autônoma (Zero Better Lyrics!):**
+  - `KineticLyricsBridge.exe` e a extensão oficial agora são **sempre instalados por padrão** no núcleo do app, iniciados automaticamente na instalação, registrados no boot do Windows e monitorados continuamente pelo vigia `monet-sync.ps1`.
+  - A extensão **`PulseLyrics — YouTube Music Live Bridge`** agora funciona **100% sozinha** (lê diretamente o player HTML5 do YouTube Music, legendas/CC nativas e busca letras sincronizadas no LRCLIB em segundo plano — **sem precisar do Better Lyrics**!).
+  - Assistente de primeiro uso abre direto na etapa de ativar no navegador já com o caminho copiado no `Ctrl+V`.
+- **Instalação Automática Completa dos 62 Mods Padrão do Windhawk (`windhawk-sync-preset.ps1`):**
+  - Agora o instalador oficial baixa, compila em paralelo multi-core (64-bit e 32-bit via `clang++`), registra, ativa e aplica **todas as configurações exatas dos 62 mods padrão** automaticamente na instalação (com fallback direto oficial do Windhawk caso `winget` falhe).
+  - Adicionado também o botão **`⬇ Sincronizar 62 Mods Padrão`** na aba **Windhawk** para restaurar ou instalar os mods faltando em 1 clique.
 - **Editor Completo do PulseLyrics (17 Seções / 84 Ajustes Finos em PT-BR):**
   - Todas as configurações do Wallpaper Engine acessíveis ao vivo dentro do app, reorganizadas em ordem lógica com nomes claros e descrições em português.
   - Seletor visual de cores (`ColorDialog`) com prévia em tempo real e botão **`↺` (Restaurar padrão)** individual em cada ajuste.

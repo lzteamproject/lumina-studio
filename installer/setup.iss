@@ -43,9 +43,8 @@ Name: "visual"; Description: "Apenas Visual (App + Monet + Windhawk)"
 Name: "custom"; Description: "Personalizada"; Flags: iscustom
 
 [Components]
-Name: "core"; Description: "Lumina Studio + Engine Monet (App, Temas, Sons e Cursores)"; Types: full visual custom; Flags: fixed
-Name: "windhawk"; Description: "Perfil Windhawk (Dock flutuante, Menu Iniciar, Pesquisa, Notificações e Configurações)"; Types: full visual
-Name: "kinetic"; Description: "PulseLyrics + Bridge (instala automático se houver Wallpaper Engine)"; Types: full
+Name: "core"; Description: "Lumina Studio + Engine Monet + PulseLyrics & Bridge YouTube Music (Instalado por padrão)"; Types: full visual custom; Flags: fixed
+Name: "windhawk"; Description: "Perfil Completo Windhawk (baixa, compila e ativa automaticamente os 62 mods padrão)"; Types: full visual
 Name: "audiofx"; Description: "Áudio FX — Instalar Equalizer APO via winget"; Types: full
 Name: "pcmanager"; Description: "Assistência do Dispositivo — Instalar Microsoft PC Manager via winget"; Types: full
 
@@ -62,9 +61,9 @@ Source: "..\app\assets\sons\*"; DestDir: "{app}\sons"; Flags: ignoreversion recu
 Source: "..\app\assets\cursores\*"; DestDir: "{app}\cursores"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: core
 ; Windhawk curated preset
 Source: "..\windhawk\*"; DestDir: "{app}\windhawk"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: windhawk
-; Kinetic Lyrics YTM + Bridge
-Source: "..\extras\kinetic-lyrics-ytm\*"; DestDir: "{app}\extras\kinetic-lyrics-ytm"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: kinetic
-Source: "..\extras\kinetic-lyrics-bridge\*"; DestDir: "{app}\extras\kinetic-lyrics-bridge"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: kinetic
+; PulseLyrics YTM + Bridge EXE + Extensão do Navegador (sempre instalados por padrão!)
+Source: "..\extras\kinetic-lyrics-ytm\*"; DestDir: "{app}\extras\kinetic-lyrics-ytm"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: core
+Source: "..\extras\kinetic-lyrics-bridge\*"; DestDir: "{app}\extras\kinetic-lyrics-bridge"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: core
 ; Post-install / Uninstall helper scripts
 Source: "install-post.ps1"; DestDir: "{app}\installer"; Flags: ignoreversion; Components: core
 Source: "uninstall-post.ps1"; DestDir: "{app}\installer"; Flags: ignoreversion; Components: core
@@ -74,11 +73,9 @@ function GetPostInstallArgs(Param: String): String;
 var
   Args: String;
 begin
-  Args := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\installer\install-post.ps1') + '" -BaseDir "' + ExpandConstant('{app}') + '"';
+  Args := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\installer\install-post.ps1') + '" -BaseDir "' + ExpandConstant('{app}') + '" -InstallKineticLyrics';
   if WizardIsComponentSelected('windhawk') then
     Args := Args + ' -InstallWindhawk';
-  if WizardIsComponentSelected('kinetic') then
-    Args := Args + ' -InstallKineticLyrics';
   if WizardIsComponentSelected('audiofx') then
     Args := Args + ' -InstallAudioFx';
   if WizardIsComponentSelected('pcmanager') then

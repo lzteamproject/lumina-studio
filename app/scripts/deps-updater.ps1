@@ -241,9 +241,9 @@ function Get-LuminaDependenciesStatus {
     return @(
         [pscustomobject]@{
             Id = 'ytm_ext'; Name = 'Extensão YouTube Music (PulseLyrics Oficial)'; Category = 'Letras'
-            Installed = [bool]$extDir; Status = if ($extDir) { 'Pronta · Tutorial Interativo' } else { 'Baixar pelo GitHub' }
-            Desc = 'Plugin oficial hospedado no seu GitHub — baixa direto pelo app e guia o usuário em 4 passos fáceis (sem loja de terceiros)'
-            ActionLabel = 'Tutorial & Instalar'
+            Installed = [bool]$extDir; Status = if ($extDir) { 'Já incluída no app · Ativar no navegador' } else { 'Baixar pelo GitHub' }
+            Desc = 'Extensão oficial 100% autônoma (já inclui KineticLyricsBridge.exe e NÃO precisa do Better Lyrics — basta abrir o YouTube Music!)'
+            ActionLabel = 'Ativar no Navegador'
         },
         [pscustomobject]@{
             Id = 'pulse_bridge'; Name = 'PulseLyrics Bridge (Porta 38372)'; Category = 'Letras'
@@ -412,10 +412,11 @@ function Show-LuminaExtensionWizard {
     if ($win) { $dlg.Owner = $win }
 
     # Usa escopo $script:luminaWiz para que todos os eventos Add_Click do PowerShell 5.1 enxerguem os controles
+    $initExt = Get-LuminaExtensionPath
     $script:luminaWiz = [pscustomobject]@{
         Dlg      = $dlg
-        Step     = 1
-        ExtDir   = (Get-LuminaExtensionPath)
+        Step     = if ($initExt) { 2 } else { 1 }
+        ExtDir   = $initExt
         P1       = $dlg.FindName('WizPage1')
         P2       = $dlg.FindName('WizPage2')
         P3       = $dlg.FindName('WizPage3')
