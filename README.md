@@ -2,6 +2,8 @@
 
 ![Windows 11 Only](https://img.shields.io/badge/OS-Windows%2011%20Only-0078D4?style=for-the-badge&logo=windows11&logoColor=white)
 ![Tested Build](https://img.shields.io/badge/Testado%20em-Windows%2011%2026H2%20(26300.10248)-6E56CF?style=for-the-badge)
+![YouTube Music](https://img.shields.io/badge/Suporte-YouTube%20Music-FF0000?style=for-the-badge&logo=youtubemusic&logoColor=white)
+![Spotify](https://img.shields.io/badge/Suporte-Spotify-1DB954?style=for-the-badge&logo=spotify&logoColor=white)
 ![License](https://img.shields.io/badge/Licen%C3%A7a-MIT-2EA043?style=for-the-badge)
 ![Author](https://img.shields.io/badge/Created%20by-lzteamproject-1F2328?style=for-the-badge)
 
