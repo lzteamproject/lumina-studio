@@ -1397,7 +1397,7 @@ function Get-Seed {
 
                 <TextBlock Text="Lumina Studio" FontSize="34" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,12">
-                  <TextBlock x:Name="TxtUpdBadge" Text="v1.0.1" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}" Margin="0,0,8,0"/>
+                  <TextBlock x:Name="TxtUpdBadge" Text="v1.0.2" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}" Margin="0,0,8,0"/>
                   <TextBlock x:Name="TxtUpdCurrent" Text="· created by lzteamproject · Windows 11" FontSize="12.5" Foreground="#C8CAD8"/>
                 </StackPanel>
 

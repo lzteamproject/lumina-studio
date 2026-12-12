@@ -1,6 +1,6 @@
 ; Lumina Studio — Instalador Oficial (Inno Setup 6)
 #define MyAppName "Lumina Studio"
-#define MyAppVersion "1.0.1"
+#define MyAppVersion "1.0.2"
 #define MyAppPublisher "lzteamproject"
 #define MyAppURL "https://github.com/lzteamproject/lumina-studio"
 

@@ -1,6 +1,6 @@
 ﻿# Lumina Studio — Central de Dependências, Plugins via GitHub, Tutorial Interativo e Auto-Updater
 
-$script:LuminaVersion    = '1.0.1'
+$script:LuminaVersion    = '1.0.2'
 $script:LuminaUpdateDir  = 'C:\ProgramData\MonetIconPack\cache\updates'
 $script:LuminaHwCache    = $null
 
