@@ -15,7 +15,7 @@ function Get-LuminaDefaultRepo {
             if ($url -match 'github\.com[:/]([^/]+/[^/.]+)') { return $Matches[1] }
         }
     } catch {}
-    return ''
+    return 'lzteamproject/lumina-studio'
 }
 
 function Compare-LuminaVersion([string]$localVer, [string]$remoteTag) {
@@ -448,5 +448,5 @@ function Invoke-LuminaDependencyAction([string]$id) {
             return 'Instalação do Lively Wallpaper iniciada.'
         }
     }
-    return ''
+    return 'lzteamproject/lumina-studio'
 }
