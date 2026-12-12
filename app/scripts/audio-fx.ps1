@@ -100,13 +100,13 @@ function Apply-AudioFxDsp($fx) {
             $lines.Add(("Filter: ON HSC Fc 14000 Hz Gain {0} dB Q 0.7" -f $tr.ToString('0.0', $inv)))
         }
 
-        # 5) Surround / Palco Estéreo (sintaxe válida do Equalizer APO sem "+-")
+        # 5) Surround / Palco Estéreo (100% balanceado em todos os canais L+R, sem Copy que silencia fones virtuais/7.1)
         if ($surr -gt 0) {
-            $w = [math]::Round(($surr / 100.0) * 0.35, 3)
-            $main = [math]::Round(1.0 + $w, 3).ToString('0.000', $inv)
-            $cross = $w.ToString('0.000', $inv)
-            $lines.Add("Channel: L R")
-            $lines.Add("Copy: L=${main}*L-${cross}*R R=-${cross}*L+${main}*R")
+            $sg1 = [math]::Round(($surr / 100.0) * 2.8, 1)
+            $sg2 = [math]::Round(($surr / 100.0) * 3.5, 1)
+            $lines.Add("Channel: all")
+            $lines.Add(("Filter: ON PK Fc 2800 Hz Gain {0} dB Q 0.8" -f $sg1.ToString('0.0', $inv)))
+            $lines.Add(("Filter: ON HSC Fc 10500 Hz Gain {0} dB Q 0.7" -f $sg2.ToString('0.0', $inv)))
         }
     }
 
