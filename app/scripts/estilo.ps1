@@ -334,7 +334,7 @@ function Get-Seed {
             <RadioButton x:Name="TabWindhawk" Style="{StaticResource Tab}" Tag="&#xE90F;" Content="Windhawk" ToolTip="Windhawk Hub" GroupName="t"/>
             <RadioButton x:Name="TabFont"     Style="{StaticResource Tab}" Tag="&#xE8D2;" Content="Fonte e cursor" ToolTip="Fonte e cursor" GroupName="t"/>
             <RadioButton x:Name="TabThemes" Style="{StaticResource Tab}" Tag="&#xE771;" Content="Temas e Backups" ToolTip="Temas e Backups" GroupName="t"/>
-            <RadioButton x:Name="TabDeps"   Style="{StaticResource Tab}" Tag="&#xE896;" Content="Atualizações" ToolTip="Dependências e Atualizações" GroupName="t"/>
+            <RadioButton x:Name="TabDeps"   Style="{StaticResource Tab}" Tag="&#xE946;" Content="Sobre" ToolTip="Sobre o Lumina Studio" GroupName="t"/>
           </StackPanel>
         </ScrollViewer>
 
@@ -1211,50 +1211,108 @@ function Get-Seed {
         </StackPanel>
       </ScrollViewer>
 
-      <!-- Dependências, Plugins e Atualizações via GitHub -->
+      <!-- Sobre o Lumina Studio (Estilo HyperOS 4: Hero animado + Hardware Bento + Atualizações & Dependências) -->
       <ScrollViewer x:Name="PageDeps" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
         <StackPanel Margin="0,0,6,0">
-          <!-- Atualizações via GitHub -->
-          <Border CornerRadius="24" Background="{DynamicResource SurfaceHigh}" Padding="18,16" Margin="0,2,0,12">
+          <!-- HyperOS 4 Hero Banner Animado (Clicável para checar atualizações e dependências) -->
+          <Border x:Name="HyperHeroCard" CornerRadius="28" Background="#12131B" BorderBrush="{DynamicResource Outline}" BorderThickness="1" Height="228" Margin="0,2,0,12" ClipToBounds="True" Cursor="Hand">
+            <Grid>
+              <!-- Camada de Aurora Animada (Orbes fluindo em tempo real estilo HyperOS 4) -->
+              <Canvas IsHitTestVisible="False">
+                <Ellipse x:Name="HyperOrb1" Width="320" Height="320" Canvas.Left="-40" Canvas.Top="-110" Opacity="0.34" Fill="{DynamicResource Primary}">
+                  <Ellipse.Effect><BlurEffect Radius="75"/></Ellipse.Effect>
+                </Ellipse>
+                <Ellipse x:Name="HyperOrb2" Width="280" Height="280" Canvas.Left="420" Canvas.Top="40" Opacity="0.28" Fill="{DynamicResource SecondaryContainer}">
+                  <Ellipse.Effect><BlurEffect Radius="70"/></Ellipse.Effect>
+                </Ellipse>
+                <Ellipse x:Name="HyperOrb3" Width="220" Height="220" Canvas.Left="200" Canvas.Top="-80" Opacity="0.22" Fill="{DynamicResource Primary}">
+                  <Ellipse.Effect><BlurEffect Radius="65"/></Ellipse.Effect>
+                </Ellipse>
+              </Canvas>
+
+              <!-- Conteúdo Central: Logo + Nome Gigante + Botão Interativo Atualizações -->
+              <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="20,0">
+                <!-- Logo Vetorial Lumina Studio -->
+                <Border x:Name="HyperLogoWrap" Width="54" Height="54" CornerRadius="18" HorizontalAlignment="Center" Margin="0,0,0,8"
+                        Background="#28FFFFFF" BorderBrush="{DynamicResource Primary}" BorderThickness="1.5" RenderTransformOrigin="0.5,0.5">
+                  <Border.RenderTransform><ScaleTransform x:Name="HyperLogoScale" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
+                  <Path Data="M 16,2 L 19.5,12.5 L 30,16 L 19.5,19.5 L 16,30 L 12.5,19.5 L 2,16 L 12.5,12.5 Z"
+                        Fill="{DynamicResource Primary}" Width="32" Height="32" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+
+                <TextBlock Text="Lumina Studio" FontSize="34" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,12">
+                  <TextBlock x:Name="TxtUpdBadge" Text="v1.0.0" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}" Margin="0,0,8,0"/>
+                  <TextBlock x:Name="TxtUpdCurrent" Text="· created by lzteamproject · Windows 11" FontSize="12.5" Foreground="#C8CAD8"/>
+                </StackPanel>
+
+                <!-- Pill Interativo de Atualizações -->
+                <Border x:Name="HyperUpdatePill" CornerRadius="18" Background="#2AFFFFFF" BorderBrush="#44FFFFFF" BorderThickness="1" Padding="18,7" HorizontalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE895;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource Primary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock x:Name="TxtHyperUpdateCue" Text="Atualizações · Clique para verificar sistema e dependências" FontSize="12.5" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <!-- Resultado Interativo da Verificação (aparece suavemente ao clicar no Hero ou Verificar) -->
+          <Border x:Name="UpdResultBox" CornerRadius="22" Background="{DynamicResource SurfaceHigh}" Padding="16,14" Margin="0,0,0,12" Visibility="Collapsed">
             <StackPanel>
               <Grid>
-                <StackPanel>
-                  <TextBlock Text="Atualizações do Lumina Studio" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
-                  <TextBlock x:Name="TxtUpdCurrent" Text="Versão instalada: v1.0.0 · Atualize direto pelo app sem sair para o navegador" FontSize="12.5" Margin="0,2,0,0" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap"/>
+                <StackPanel Margin="0,0,12,0">
+                  <TextBlock x:Name="TxtUpdStatus" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OnSurface}" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="TxtUpdNotes" FontSize="12" Foreground="{DynamicResource OnSurfaceVar}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
-                <Border CornerRadius="12" Background="{DynamicResource SecondaryContainer}" Padding="10,4" HorizontalAlignment="Right" VerticalAlignment="Center">
-                  <TextBlock x:Name="TxtUpdBadge" Text="v1.0.0" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnSecondaryContainer}"/>
-                </Border>
+                <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                  <Button x:Name="BtnInstallUpdate" Style="{StaticResource Pill}" Content="Baixar e Atualizar agora" Margin="0,0,6,0" Visibility="Collapsed"/>
+                  <Button x:Name="BtnOpenReleases" Style="{StaticResource PillTonal}" Content="Releases"/>
+                </WrapPanel>
               </Grid>
-
-              <Grid Margin="0,12,0,10">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto"/>
-                  <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="Repositório GitHub:" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="12.5" Foreground="{DynamicResource OnSurfaceVar}"/>
-                <Border Grid.Column="1" CornerRadius="14" Background="{DynamicResource Surface}" Padding="10,6">
-                  <Grid>
-                    <TextBlock x:Name="TxtGithubRepoHint" Text="ex: seu-usuario/lumina-studio" FontSize="12.5" Foreground="{DynamicResource OnSurfaceVar}" IsHitTestVisible="False" VerticalAlignment="Center"/>
-                    <TextBox x:Name="TxtGithubRepo" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource OnSurface}" CaretBrush="{DynamicResource Primary}" FontSize="12.5"/>
-                  </Grid>
-                </Border>
-              </Grid>
-
-              <WrapPanel>
-                <Button x:Name="BtnCheckUpdate" Style="{StaticResource Pill}" Content="Verificar atualizações" Margin="0,0,8,6"/>
-                <Button x:Name="BtnInstallUpdate" Style="{StaticResource Pill}" Content="Baixar e Atualizar agora" Margin="0,0,8,6" Visibility="Collapsed"/>
-                <Button x:Name="BtnOpenReleases" Style="{StaticResource PillTonal}" Content="Abrir página Releases" Margin="0,0,0,6"/>
-              </WrapPanel>
-
-              <Border x:Name="UpdResultBox" CornerRadius="14" Background="{DynamicResource Surface}" Padding="12,10" Margin="0,8,0,0" Visibility="Collapsed">
-                <StackPanel>
-                  <TextBlock x:Name="TxtUpdStatus" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource OnSurface}" TextWrapping="Wrap"/>
-                  <TextBlock x:Name="TxtUpdNotes" FontSize="12" Foreground="{DynamicResource OnSurfaceVar}" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                </StackPanel>
-              </Border>
             </StackPanel>
           </Border>
+
+          <!-- Grade Bento de Especificações do Dispositivo (Estilo HyperOS 4) -->
+          <TextBlock Text="Sobre o Dispositivo" FontSize="15.5" FontWeight="SemiBold" Margin="4,2,0,8" Foreground="{DynamicResource Primary}"/>
+          <UniformGrid x:Name="AboutHwGrid" Columns="3" Margin="0,0,0,12">
+            <Border CornerRadius="20" Background="{DynamicResource SurfaceHigh}" Padding="14,12" Margin="0,0,8,8">
+              <StackPanel>
+                <TextBlock Text="Sistema Operacional" FontSize="11.5" Foreground="{DynamicResource OnSurfaceVar}"/>
+                <TextBlock x:Name="TxtHwOs" Text="Windows 11" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource OnSurface}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+              </StackPanel>
+            </Border>
+            <Border CornerRadius="20" Background="{DynamicResource SurfaceHigh}" Padding="14,12" Margin="0,0,8,8">
+              <StackPanel>
+                <TextBlock Text="Processador (CPU)" FontSize="11.5" Foreground="{DynamicResource OnSurfaceVar}"/>
+                <TextBlock x:Name="TxtHwCpu" Text="Carregando…" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource OnSurface}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+              </StackPanel>
+            </Border>
+            <Border CornerRadius="20" Background="{DynamicResource SurfaceHigh}" Padding="14,12" Margin="0,0,0,8">
+              <StackPanel>
+                <TextBlock Text="Placa de Vídeo (GPU)" FontSize="11.5" Foreground="{DynamicResource OnSurfaceVar}"/>
+                <TextBlock x:Name="TxtHwGpu" Text="Carregando…" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource OnSurface}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+              </StackPanel>
+            </Border>
+            <Border CornerRadius="20" Background="{DynamicResource SurfaceHigh}" Padding="14,12" Margin="0,0,8,0">
+              <StackPanel>
+                <TextBlock Text="Memória RAM" FontSize="11.5" Foreground="{DynamicResource OnSurfaceVar}"/>
+                <TextBlock x:Name="TxtHwRam" Text="—" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource OnSurface}" Margin="0,4,0,0"/>
+              </StackPanel>
+            </Border>
+            <Border CornerRadius="20" Background="{DynamicResource SurfaceHigh}" Padding="14,12" Margin="0,0,8,0">
+              <StackPanel>
+                <TextBlock Text="Armazenamento (C:)" FontSize="11.5" Foreground="{DynamicResource OnSurfaceVar}"/>
+                <TextBlock x:Name="TxtHwDisk" Text="—" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource OnSurface}" Margin="0,4,0,0"/>
+              </StackPanel>
+            </Border>
+            <Border CornerRadius="20" Background="{DynamicResource SurfaceHigh}" Padding="14,12" Margin="0,0,0,0">
+              <StackPanel>
+                <TextBlock Text="Monitor &amp; Taxa" FontSize="11.5" Foreground="{DynamicResource OnSurfaceVar}"/>
+                <TextBlock x:Name="TxtHwMon" Text="—" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource OnSurface}" Margin="0,4,0,0"/>
+              </StackPanel>
+            </Border>
+          </UniformGrid>
 
           <!-- Captura Automática de Letras (Closed Captions) -->
           <Border CornerRadius="24" Background="{DynamicResource SurfaceHigh}" Padding="18,14" Margin="0,0,0,12">
@@ -1270,17 +1328,36 @@ function Get-Seed {
           </Border>
 
           <!-- Central de Dependências e Plugins -->
-          <Border CornerRadius="24" Background="{DynamicResource SurfaceHigh}" Padding="18,14" Margin="0,0,0,16">
+          <Border CornerRadius="24" Background="{DynamicResource SurfaceHigh}" Padding="18,14" Margin="0,0,0,12">
             <StackPanel>
               <Grid Margin="0,0,0,10">
                 <StackPanel>
                   <TextBlock Text="Dependências, Plugins e Extensões" FontSize="15.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
-                  <TextBlock Text="Instale o plugin de letras do YouTube Music, PulseLyrics Bridge, Windhawk, Áudio FX e extras em 1 clique" FontSize="12" Margin="0,2,0,0" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap"/>
+                  <TextBlock Text="Instale a extensão oficial do YouTube Music (via GitHub), PulseLyrics Bridge, Windhawk, Áudio FX e extras em 1 clique" FontSize="12" Margin="0,2,0,0" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap"/>
                 </StackPanel>
                 <Button x:Name="BtnDepsRefresh" Style="{StaticResource PillTonal}" Content="Atualizar status" HorizontalAlignment="Right" VerticalAlignment="Center"/>
               </Grid>
               <StackPanel x:Name="DepsListPanel"/>
             </StackPanel>
+          </Border>
+
+          <!-- Origem das Atualizações (GitHub) -->
+          <Border CornerRadius="20" Background="{DynamicResource SurfaceHigh}" Padding="16,12" Margin="0,0,0,16">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="Fonte GitHub:" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="12.5" Foreground="{DynamicResource OnSurfaceVar}"/>
+              <Border Grid.Column="1" CornerRadius="12" Background="{DynamicResource Surface}" Padding="10,5" Margin="0,0,10,0">
+                <Grid>
+                  <TextBlock x:Name="TxtGithubRepoHint" Text="lzteamproject/lumina-studio" FontSize="12.5" Foreground="{DynamicResource OnSurfaceVar}" IsHitTestVisible="False" VerticalAlignment="Center"/>
+                  <TextBox x:Name="TxtGithubRepo" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource OnSurface}" CaretBrush="{DynamicResource Primary}" FontSize="12.5"/>
+                </Grid>
+              </Border>
+              <Button Grid.Column="2" x:Name="BtnCheckUpdate" Style="{StaticResource PillTonal}" Content="Verificar agora"/>
+            </Grid>
           </Border>
         </StackPanel>
       </ScrollViewer>
@@ -3569,12 +3646,55 @@ $ui.SwDepsAutoLyricsCC.Add_Click({ Sync-AutoLyricsCC ([bool]$ui.SwDepsAutoLyrics
 $ui.BtnOpenLiveCaptions.Add_Click({ Set-Status (Invoke-LuminaDependencyAction 'live_captions') })
 $ui.BtnDepsLiveCaptions.Add_Click({ Set-Status (Invoke-LuminaDependencyAction 'live_captions') })
 
+# Animação de Aurora de fundo estilo HyperOS 4 (roda apenas quando a aba Sobre está visível = 0% CPU fora dela)
+$script:hyperPhase = 0.0
+$script:hyperTimer = New-Object Windows.Threading.DispatcherTimer
+$script:hyperTimer.Interval = [TimeSpan]::FromMilliseconds(45)
+$script:hyperTimer.Add_Tick({
+    if ($ui.PageDeps.Visibility -ne 'Visible') { return }
+    $script:hyperPhase += 0.035
+    $t = $script:hyperPhase
+    $w = [Math]::Max(520, $ui.HyperHeroCard.ActualWidth)
+    [Windows.Controls.Canvas]::SetLeft($ui.HyperOrb1, ($w * 0.12) + 75 * [Math]::Cos($t))
+    [Windows.Controls.Canvas]::SetTop($ui.HyperOrb1,  -85 + 32 * [Math]::Sin($t * 0.8))
+    [Windows.Controls.Canvas]::SetLeft($ui.HyperOrb2, ($w * 0.62) + 85 * [Math]::Sin($t * 0.9))
+    [Windows.Controls.Canvas]::SetTop($ui.HyperOrb2,  15 + 36 * [Math]::Cos($t * 0.7))
+    [Windows.Controls.Canvas]::SetLeft($ui.HyperOrb3, ($w * 0.36) + 60 * [Math]::Cos($t * 1.2))
+    [Windows.Controls.Canvas]::SetTop($ui.HyperOrb3,  -55 + 28 * [Math]::Sin($t * 1.1))
+})
+
+function Invoke-HyperPulseCheck {
+    # Pulso cinematográfico na logo ao clicar no Hero Banner
+    try {
+        $ease = New-Object Windows.Media.Animation.CubicEase; $ease.EasingMode = 'EaseOut'
+        $ax = New-Object Windows.Media.Animation.DoubleAnimation(1.0, 1.16, [Windows.Duration]([TimeSpan]::FromMilliseconds(220)))
+        $ax.AutoReverse = $true; $ax.EasingFunction = $ease
+        $ay = New-Object Windows.Media.Animation.DoubleAnimation(1.0, 1.16, [Windows.Duration]([TimeSpan]::FromMilliseconds(220)))
+        $ay.AutoReverse = $true; $ay.EasingFunction = $ease
+        $ui.HyperLogoScale.BeginAnimation([Windows.Media.ScaleTransform]::ScaleXProperty, $ax)
+        $ui.HyperLogoScale.BeginAnimation([Windows.Media.ScaleTransform]::ScaleYProperty, $ay)
+    } catch {}
+    $ui.TxtHyperUpdateCue.Text = 'Verificando atualizações e dependências…'
+    $ui.BtnCheckUpdate.RaiseEvent((New-Object Windows.RoutedEventArgs([Windows.Controls.Primitives.ButtonBase]::ClickEvent)))
+}
+$ui.HyperHeroCard.Add_MouseLeftButtonDown({ Invoke-HyperPulseCheck })
+
 function Update-DepsTab {
+    if (-not $script:hyperTimer.IsEnabled) { $script:hyperTimer.Start() }
     $ui.TxtUpdBadge.Text   = "v$($script:LuminaVersion)"
-    $ui.TxtUpdCurrent.Text = "Versão instalada: v$($script:LuminaVersion) · Atualize direto pelo app via GitHub Releases"
+    $ui.TxtUpdCurrent.Text = "· created by lzteamproject · Windows 11"
     $ccOn = if ($null -ne $cfg.autoLyricsFallback) { [bool]$cfg.autoLyricsFallback } else { $true }
     $ui.SwAutoLyricsCC.IsChecked     = $ccOn
     $ui.SwDepsAutoLyricsCC.IsChecked = $ccOn
+
+    # Popula cards Bento de hardware do dispositivo (cacheado, instantâneo)
+    $hw = Get-LuminaHardwareSpecs
+    $ui.TxtHwOs.Text   = $hw.Os
+    $ui.TxtHwCpu.Text  = $hw.Cpu
+    $ui.TxtHwGpu.Text  = $hw.Gpu
+    $ui.TxtHwRam.Text  = $hw.Ram
+    $ui.TxtHwDisk.Text = $hw.Disk
+    $ui.TxtHwMon.Text  = $hw.Monitor
 
     if (-not $ui.TxtGithubRepo.Text) {
         $defRepo = Get-LuminaDefaultRepo
@@ -3584,8 +3704,16 @@ function Update-DepsTab {
         }
     }
 
+    $deps = @(Get-LuminaDependenciesStatus)
+    $missing = @($deps | Where-Object { -not $_.Installed -and $_.Id -ne 'lively' }).Count
+    if ($missing -gt 0) {
+        $ui.TxtHyperUpdateCue.Text = "Atualizações · $missing dependência(s) pendente(s) · Clique para verificar"
+    } else {
+        $ui.TxtHyperUpdateCue.Text = 'Atualizações · Clique para verificar novas versões e dependências'
+    }
+
     $ui.DepsListPanel.Children.Clear()
-    foreach ($dep in (Get-LuminaDependenciesStatus)) {
+    foreach ($dep in $deps) {
         $card = New-Object Windows.Controls.Border
         $card.CornerRadius = New-Object Windows.CornerRadius(16)
         $card.Background = $win.Resources['Surface']
@@ -3657,14 +3785,19 @@ $ui.BtnCheckUpdate.Add_Click({
         return
     }
     $script:latestRelInfo = $res
+    $depsNow = @(Get-LuminaDependenciesStatus)
+    $missList = @($depsNow | Where-Object { -not $_.Installed -and $_.Id -ne 'lively' } | ForEach-Object { $_.Name })
+    $depSummary = if ($missList.Count -gt 0) { "`nDependências faltando ($($missList.Count)): $($missList -join ', ')" } else { "`n✓ Todas as dependências principais estão prontas!" }
     if ($res.HasUpdate) {
+        $ui.TxtHyperUpdateCue.Text = "Nova atualização $($res.LatestTag) disponível!"
         $ui.TxtUpdStatus.Text = "Nova versão disponível: $($res.LatestTag) ($($res.AssetSizeMB) MB)!"
-        $ui.TxtUpdNotes.Text  = if ($res.Notes) { $res.Notes } else { 'Nova atualização pronta para instalar.' }
+        $ui.TxtUpdNotes.Text  = (if ($res.Notes) { $res.Notes } else { 'Nova atualização pronta para instalar.' }) + $depSummary
         $ui.BtnInstallUpdate.Visibility = if ($res.AssetUrl) { 'Visible' } else { 'Collapsed' }
         Show-AppliedStatus "Atualização $($res.LatestTag) disponível!"
     } else {
+        $ui.TxtHyperUpdateCue.Text = "✓ Tudo em dia ($($res.LatestTag))$(if ($missList.Count -gt 0) { " · $($missList.Count) pendente(s)" })"
         $ui.TxtUpdStatus.Text = "Você já está na versão mais recente ($($res.LatestTag))."
-        $ui.TxtUpdNotes.Text  = if ($res.Notes) { $res.Notes } else { 'Nenhuma atualização pendente.' }
+        $ui.TxtUpdNotes.Text  = (if ($res.Notes) { $res.Notes } else { 'Nenhuma atualização pendente.' }) + $depSummary
         $ui.BtnInstallUpdate.Visibility = 'Collapsed'
         Show-AppliedStatus 'Tudo atualizado'
     }
@@ -3720,11 +3853,11 @@ function Update-ResponsiveLayout {
         $ui.RailFooter.Visibility = 'Visible'
     }
     if ($w -lt 820) {
-        $ui.HeroGrid.Columns = 1; $ui.UiSwitchesGrid.Columns = 1; $ui.UiAppsGrid.Columns = 1; $ui.CareGrid1.Columns = 1; $ui.CareGrid2.Columns = 1
+        $ui.HeroGrid.Columns = 1; $ui.UiSwitchesGrid.Columns = 1; $ui.UiAppsGrid.Columns = 1; $ui.CareGrid1.Columns = 1; $ui.CareGrid2.Columns = 1; if ($ui.AboutHwGrid) { $ui.AboutHwGrid.Columns = 1 }
     } elseif ($w -lt 1040) {
-        $ui.HeroGrid.Columns = 2; $ui.UiSwitchesGrid.Columns = 2; $ui.UiAppsGrid.Columns = 2; $ui.CareGrid1.Columns = 1; $ui.CareGrid2.Columns = 1
+        $ui.HeroGrid.Columns = 2; $ui.UiSwitchesGrid.Columns = 2; $ui.UiAppsGrid.Columns = 2; $ui.CareGrid1.Columns = 1; $ui.CareGrid2.Columns = 1; if ($ui.AboutHwGrid) { $ui.AboutHwGrid.Columns = 2 }
     } else {
-        $ui.HeroGrid.Columns = 2; $ui.UiSwitchesGrid.Columns = 2; $ui.UiAppsGrid.Columns = 3; $ui.CareGrid1.Columns = 2; $ui.CareGrid2.Columns = 2
+        $ui.HeroGrid.Columns = 2; $ui.UiSwitchesGrid.Columns = 2; $ui.UiAppsGrid.Columns = 3; $ui.CareGrid1.Columns = 2; $ui.CareGrid2.Columns = 2; if ($ui.AboutHwGrid) { $ui.AboutHwGrid.Columns = 3 }
     }
 
     # Moldagem fluida de altura/largura para qualquer monitor (1366x768, 1920x1080, 125%/150% DPI e Ultrawide)

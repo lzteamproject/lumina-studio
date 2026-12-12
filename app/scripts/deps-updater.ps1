@@ -2,6 +2,52 @@
 
 $script:LuminaVersion    = '1.0.0'
 $script:LuminaUpdateDir  = 'C:\ProgramData\MonetIconPack\cache\updates'
+$script:LuminaHwCache    = $null
+
+function Get-LuminaHardwareSpecs {
+    if ($script:LuminaHwCache) { return $script:LuminaHwCache }
+    $cpu = 'Processador'; $gpu = 'GPU'; $ram = '—'; $disk = '—'; $mon = '—'; $os = 'Windows 11'
+    try {
+        $c = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($c) { $cpu = ("$($c.Name)" -replace '\s+', ' ').Trim() }
+    } catch {}
+    try {
+        $gs = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'Virtual|Basic|Remote|Parsec' })
+        $g = if ($gs.Count -gt 0) { $gs[0] } else { Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Select-Object -First 1 }
+        if ($g) {
+            $gpu = "$($g.Name)".Trim()
+            $hz = if ($g.CurrentRefreshRate -gt 0) { " · $($g.CurrentRefreshRate) Hz" } else { '' }
+            if ($g.CurrentHorizontalResolution -gt 0) { $mon = "$($g.CurrentHorizontalResolution)×$($g.CurrentVerticalResolution)$hz" }
+        }
+    } catch {}
+    try {
+        $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue
+        if ($cs -and $cs.TotalPhysicalMemory -gt 0) {
+            $ram = "$([math]::Round($cs.TotalPhysicalMemory / 1GB, 0)) GB RAM"
+        }
+    } catch {}
+    try {
+        $d = Get-PSDrive C -ErrorAction SilentlyContinue
+        if ($d) {
+            $used = [math]::Round($d.Used / 1GB, 0)
+            $tot  = [math]::Round(($d.Used + $d.Free) / 1GB, 0)
+            $free = [math]::Round($d.Free / 1GB, 0)
+            $disk = "$free GB livres de $tot GB"
+        }
+    } catch {}
+    try {
+        $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue
+        if ($cv) {
+            $disp = if ($cv.DisplayVersion) { $cv.DisplayVersion } else { '' }
+            $ubr  = if ($null -ne $cv.UBR) { ".$($cv.UBR)" } else { '' }
+            $os   = "Windows 11 $disp ($($cv.CurrentBuild)$ubr)".Trim()
+        }
+    } catch {}
+    $script:LuminaHwCache = [pscustomobject]@{
+        Cpu = $cpu; Gpu = $gpu; Ram = $ram; Disk = $disk; Monitor = $mon; Os = $os
+    }
+    return $script:LuminaHwCache
+}
 
 function Get-LuminaDefaultRepo {
     if ($cfg -and $cfg.githubRepo -and "$($cfg.githubRepo)".Trim()) {
