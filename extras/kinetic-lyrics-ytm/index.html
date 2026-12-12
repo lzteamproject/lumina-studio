@@ -5,7 +5,7 @@
 <title>Kinetic Lyrics (YouTube Music + Better Lyrics)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Bungee&family=Chakra+Petch:ital,wght@0,700;1,700&family=Cinzel:wght@700;900&family=Fredoka:wght@700&family=Orbitron:wght@700;900&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,700;1,700&family=Quicksand:wght@400;500;600&family=Righteous&family=Rubik:wght@800;900&family=Space+Mono:wght@700&family=Syne:wght@700;800&family=Unbounded:wght@700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Anton&family=Audiowide&family=Bebas+Neue&family=Bungee&family=Caveat:wght@700&family=Chakra+Petch:ital,wght@0,700;1,700&family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@700;900&family=Fredoka:wght@700&family=Orbitron:wght@700;900&family=Oswald:wght@700&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,700;1,700&family=Press+Start+2P&family=Quicksand:wght@400;500;600&family=Righteous&family=Rubik+Glitch&family=Rubik:wght@800;900&family=Shrikhand&family=Space+Mono:wght@700&family=Syne:wght@700;800&family=Teko:wght@700&family=Unbounded:wght@700;900&display=swap" rel="stylesheet">
 <style>
 @font-face{font-family:"Anurati";src:url("Anurati-Regular.woff") format("woff"),url("https://fonts.cdnfonts.com/s/14024/Anurati-Regular.woff") format("woff");font-weight:400;font-style:normal;font-display:swap}
 :root{--accent:#e9b3c4;--text:#f6f3ee;--beat:0;--dim:.55;--ch:0px;--veco:.65;--pgl:18px;--ifade:1.2s;--iccol:#ffffff;--icsz:1;--icpos:36%;--idim:.22;--c1:rgba(168,216,240,.52);--c2:rgba(244,184,208,.52)}
@@ -198,6 +198,17 @@ html.idle #bg.drift,html.idle #anim canvas,html.idle #ticker,html.idle .cam,html
 .f-retro{font-family:"Righteous","Segoe UI Black",sans-serif;font-weight:400;letter-spacing:.04em}
 .f-bungee{font-family:"Bungee","Impact","Segoe UI Black",sans-serif;font-weight:400;letter-spacing:.02em;text-transform:uppercase}
 .f-heavy{font-family:"Unbounded","Segoe UI Black",sans-serif;font-weight:900;letter-spacing:-.03em;text-transform:uppercase}
+.f-script{font-family:"Pacifico","Segoe Script","Brush Script MT",cursive;font-weight:400;letter-spacing:.01em}
+.f-gothic{font-family:"Cinzel Decorative","Cinzel",Georgia,serif;font-weight:900;letter-spacing:.07em;text-transform:uppercase}
+.f-display{font-family:"Oswald","Bahnschrift",Impact,sans-serif;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
+.f-pop{font-family:"Shrikhand","Segoe UI Black",cursive;font-weight:400;letter-spacing:.01em}
+.f-pixel{font-family:"Press Start 2P","Cascadia Mono",Consolas,monospace;font-weight:400;letter-spacing:.04em;text-transform:uppercase}
+.f-serif2{font-family:"Abril Fatface","Playfair Display",Georgia,serif;font-weight:400;letter-spacing:-.01em}
+.f-graff{font-family:"Rubik Glitch","Permanent Marker",Impact,sans-serif;font-weight:400;letter-spacing:.02em;text-transform:uppercase}
+.f-hand{font-family:"Caveat","Ink Free","Segoe Print",cursive;font-weight:700;letter-spacing:.01em}
+.f-future{font-family:"Audiowide","Orbitron","Bahnschrift",sans-serif;font-weight:400;letter-spacing:.07em;text-transform:uppercase}
+.f-tall{font-family:"Teko","Bebas Neue","Bahnschrift",sans-serif;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.wp-burst{position:fixed;left:0;top:0;pointer-events:none;z-index:60;will-change:transform,opacity;font-weight:700;user-select:none;line-height:1}
 
 .acc{color:var(--accent)}
 .outline{color:transparent;-webkit-text-stroke:max(1.5px,.018em) var(--text)}
@@ -256,7 +267,7 @@ html.lowpower .title-main .ws,html.lowpower .title-art .ws{animation:none}
 .fx-retro:not(.outline):not(.ghost) .ws:not(:has(.l)),.fx-retro:not(.outline):not(.ghost) .l,.fx-retro:not(.outline):not(.ghost):not(:has(.ws)){background:linear-gradient(180deg,#fff6d6 0%,#f7b799 50%,#e69ec2 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none!important}
 .fx-hollow:not(.ghost){color:transparent;-webkit-text-stroke:max(2px,.024em) color-mix(in srgb,var(--accent) 65%,white);text-shadow:0 0 .16em color-mix(in srgb,var(--accent) 45%,transparent)}
 .fx-chrome:not(.outline):not(.ghost) .ws:not(:has(.l)),.fx-chrome:not(.outline):not(.ghost) .l,.fx-chrome:not(.outline):not(.ghost):not(:has(.ws)){background:linear-gradient(180deg,#ffffff 0%,#dfe6ee 38%,#9aa6b4 54%,#ffffff 72%,color-mix(in srgb,var(--accent) 55%,#fff) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none!important}
-.f-serif .ws,.f-editorial .ws,.f-anime .ws{padding:0 .06em;margin:0 -.06em}
+.f-serif .ws,.f-editorial .ws,.f-anime .ws,.f-script .ws,.f-pop .ws,.f-hand .ws{padding:0 .08em;margin:0 -.08em}
 .fx-vapor:not(.ghost){color:#fffaf8;text-shadow:-.035em .02em 0 var(--c1),.035em -.02em 0 var(--c2)}
 .fx-duotone:not(.ghost){color:#fffbf8;text-shadow:.055em .055em 0 rgba(10,10,16,.82)}
 /* Grainy Corner/Edge Blur Glow (halation on glyph corners & extremities + subtle analog grain, zero double-letter artifact!) */
@@ -468,22 +479,22 @@ let rzT=0;
 addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(layout,350)});
 
 let RNG=null;const RR=()=>RNG?RNG():Math.random();
-const ALL_FONTS=['f-cond','f-black','f-impact','f-serif','f-mono','f-syne','f-bebas','f-editorial','f-cyber','f-tech','f-poster','f-brush','f-cinzel','f-wide','f-idle','f-anime','f-retro','f-bungee','f-heavy'];
+const ALL_FONTS=['f-cond','f-black','f-impact','f-serif','f-mono','f-syne','f-bebas','f-editorial','f-cyber','f-tech','f-poster','f-brush','f-cinzel','f-wide','f-idle','f-anime','f-retro','f-bungee','f-heavy','f-script','f-gothic','f-display','f-pop','f-pixel','f-serif2','f-graff','f-hand','f-future','f-tall'];
 const FONT_PACKS={
   classic:['f-cond','f-black','f-impact','f-serif','f-mono'],
   auto:ALL_FONTS,
-  idleglance:['f-idle','f-syne','f-bebas','f-poster','f-wide'],
-  anime:['f-anime','f-idle','f-syne','f-bebas','f-brush'],
-  retro80s:['f-retro','f-bungee','f-cyber','f-tech','f-wide'],
-  brutal:['f-heavy','f-poster','f-bungee','f-impact','f-black'],
-  cyber:['f-cyber','f-anime','f-syne','f-tech','f-wide'],
-  editorial:['f-editorial','f-cinzel','f-bebas','f-serif','f-wide'],
-  street:['f-poster','f-brush','f-bebas','f-impact','f-heavy'],
-  minimal:['f-syne','f-cond','f-tech','f-wide']
+  idleglance:['f-idle','f-syne','f-bebas','f-poster','f-wide','f-tall','f-display'],
+  anime:['f-anime','f-idle','f-syne','f-bebas','f-brush','f-tall','f-pop','f-hand'],
+  retro80s:['f-retro','f-bungee','f-cyber','f-tech','f-wide','f-pop','f-pixel','f-future'],
+  brutal:['f-heavy','f-poster','f-bungee','f-impact','f-black','f-graff','f-gothic','f-display'],
+  cyber:['f-cyber','f-anime','f-syne','f-tech','f-wide','f-future','f-pixel','f-graff'],
+  editorial:['f-editorial','f-cinzel','f-bebas','f-serif','f-wide','f-serif2','f-script','f-gothic','f-hand'],
+  street:['f-poster','f-brush','f-bebas','f-impact','f-heavy','f-graff','f-display','f-tall'],
+  minimal:['f-syne','f-cond','f-tech','f-wide','f-display']
 };
 const FONT_W={
-  calm:{'f-serif':3,'f-editorial':3.2,'f-cinzel':2.4,'f-mono':2,'f-tech':1.8,'f-cond':1.8,'f-syne':1.6,'f-wide':1.8,'f-bebas':1.1,'f-idle':1.2,'f-retro':1.3,'f-anime':1.2,'f-black':.6,'f-impact':.3,'f-poster':.4,'f-cyber':.7,'f-brush':.5,'f-bungee':.4,'f-heavy':.4},
-  intense:{'f-impact':2.8,'f-poster':3,'f-idle':3,'f-heavy':3,'f-anime':2.8,'f-bungee':2.6,'f-cyber':2.8,'f-syne':2.6,'f-bebas':2.5,'f-black':2.4,'f-brush':2.2,'f-retro':2.0,'f-cond':2,'f-wide':1.6,'f-tech':1.4,'f-cinzel':1.2,'f-serif':.4,'f-editorial':.4,'f-mono':.5}
+  calm:{'f-serif':3,'f-editorial':3.2,'f-serif2':2.8,'f-script':2.6,'f-hand':2.5,'f-cinzel':2.4,'f-gothic':1.8,'f-mono':2,'f-tech':1.8,'f-cond':1.8,'f-syne':1.6,'f-wide':1.8,'f-display':1.4,'f-bebas':1.1,'f-idle':1.2,'f-retro':1.3,'f-pop':1.5,'f-anime':1.2,'f-tall':1.1,'f-future':.9,'f-black':.6,'f-impact':.3,'f-poster':.4,'f-cyber':.7,'f-brush':.5,'f-bungee':.4,'f-heavy':.4,'f-graff':.2,'f-pixel':.4},
+  intense:{'f-impact':2.8,'f-poster':3,'f-idle':3,'f-heavy':3,'f-graff':2.9,'f-anime':2.8,'f-tall':2.7,'f-bungee':2.6,'f-cyber':2.8,'f-future':2.6,'f-syne':2.6,'f-bebas':2.5,'f-display':2.5,'f-black':2.4,'f-brush':2.2,'f-gothic':2.1,'f-retro':2.0,'f-pop':1.9,'f-pixel':1.8,'f-cond':2,'f-wide':1.6,'f-tech':1.4,'f-cinzel':1.2,'f-serif2':1.1,'f-serif':.4,'f-editorial':.4,'f-script':.5,'f-hand':.6,'f-mono':.5}
 };
 const rnd=(a,b)=>a+RR()*(b-a), pick=a=>{
   // font pack + mood-weighted choice when picking fonts
@@ -494,8 +505,8 @@ const rnd=(a,b)=>a+RR()*(b-a), pick=a=>{
         const hasBold=a.some(f=>f==='f-impact'||f==='f-black'||f==='f-cond');
         const hasSoft=a.some(f=>f==='f-serif'||f==='f-mono');
         pool=[...a];
-        if(hasBold)pool.push('f-syne','f-bebas','f-poster','f-cyber','f-brush','f-wide');
-        if(hasSoft)pool.push('f-editorial','f-cinzel','f-tech');
+        if(hasBold)pool.push('f-syne','f-bebas','f-poster','f-cyber','f-brush','f-wide','f-display','f-tall','f-future','f-pop','f-graff','f-gothic','f-pixel');
+        if(hasSoft)pool.push('f-editorial','f-cinzel','f-tech','f-serif2','f-script','f-hand');
       }else pool=FONT_PACKS[S.fontPack];
     }
     const fb=S.fontBias;
@@ -2189,28 +2200,30 @@ function onAudio(a){
   AU.stereo=AU.stereo*.82+stRaw*.18;
   // ---- 5 precision bands (WE gives 64 bins per channel, low -> high) ----
   const band=(lo,hi)=>{let v=0;for(let k=lo;k<hi;k++)v+=a[k]+a[64+k];return v/((hi-lo)*2)};
-  const rSub=band(0,3),rl=band(0,4),rSn=band(7,16),rm=band(10,30),rh=band(34,63),rt=band(0,63),now=performance.now();
+  const rSub=band(0,3),rl=band(0,5),rSn=band(7,16),rm=band(10,30),rh=band(34,63),rt=band(0,63),now=performance.now();
+  const rBass=rSub*.60+rl*.40;
   // ---- stable AGC: tracks peak per band without over-amplifying silence or treble leaks ----
   const P=AU.pk||(AU.pk=(()=>{try{const v=JSON.parse(localStorage.getItem('kl:agc'));if(v&&v.t>0)return v}catch(e){}return{s:.002,l:.002,sn:.002,m:.002,h:.002,t:.002}})());
   if(!P.s)P.s=P.l||.002;if(!P.sn)P.sn=P.m||.002;
   const dk=S.playing?1:0;
-  P.s =Math.max(P.s *(1-.0030*dk),rSub,.002);
-  P.l =Math.max(P.l *(1-.0030*dk),rl,.002);
+  P.s =Math.max(P.s *(1-.0032*dk),rSub,.002);
+  P.l =Math.max(P.l *(1-.0032*dk),rl,.002);
   P.sn=Math.max(P.sn*(1-.0035*dk),rSn,.002);
   P.m =Math.max(P.m *(1-.0035*dk),rm,.002);
   P.h =Math.max(P.h *(1-.0035*dk),rh,.002);
-  P.t =Math.max(P.t *(1-.0020*dk),rt,.002);
+  P.t =Math.max(P.t *(1-.0022*dk),rt,.002);
   if(S.playing&&now-(AU.savedAt||0)>15000){AU.savedAt=now;try{localStorage.setItem('kl:agc',JSON.stringify(P))}catch(e){}}
-  const quiet=P.t<.0025||rt<.0015;
-  const sub=quiet?0:Math.min(1.2,rSub/Math.max(P.s,.004));
-  const low=quiet?0:Math.min(1.2,rl/Math.max(P.l,.004));
+  const quiet=P.t<.0022||rt<.0012;
+  const sub=quiet?0:Math.min(1.2,rSub/Math.max(P.s,.0035));
+  const low=quiet?0:Math.min(1.2,rl/Math.max(P.l,.0035));
+  const bassMix=sub*.60+low*.40;
   const snare=quiet?0:Math.min(1.2,rSn/Math.max(P.sn,.003));
   const mid=quiet?0:Math.min(1.2,rm/Math.max(P.m,.003));
   const high=quiet?0:Math.min(1.2,rh/Math.max(P.h,.003));
   const tot=quiet?0:Math.min(1.2,rt/Math.max(P.t,.003));
-  AU.sub=sub;AU.low=low;AU.snare=snare;AU.mid=mid;AU.high=high;AU.tot=tot;AU.raw=rt;
-  // Beat envelope strictly driven by true sub-bass (20-120 Hz)
-  S.beat=Math.min(1,Math.max(0,sub*1.05));
+  AU.sub=sub;AU.low=bassMix;AU.snare=snare;AU.mid=mid;AU.high=high;AU.tot=tot;AU.raw=rt;
+  // Beat envelope driven by Kick + warm bass body
+  S.beat=Math.min(1,Math.max(0,bassMix*1.08));
   if(S.playing&&!S.clockMode&&!S.low){
     if((S.audioN&1)===0){
       const normP=Math.max(P.t*2.2,.0025);
@@ -2219,14 +2232,14 @@ function onAudio(a){
       const flat=Math.exp(lg/n)/(ar/n);AU.flat=AU.flat*.8+flat*.2;AU.flatA=(AU.flatA??flat)*.995+flat*.005;
     }
   }
-  // ---- Pure Kick detector (strict sub-bass dominance: rejects highs, vocals, snares & hats!) ----
-  const fluxL=Math.max(0,sub-AU.prevL),fluxSn=Math.max(0,snare-AU.prevSn),fluxH=Math.max(0,high-AU.prevH);
-  AU.prevL=sub;AU.prevSn=snare;AU.prevH=high;
-  const bassDominant=(rSub>.012)&&(rSub>rh*1.55)&&(rSub>rm*.85)&&(rSub>rt*.95);
-  const kickTrig=bassDominant&&(sub>.50)&&(fluxL>.045)&&(sub>AU.lowA*1.36+.09)&&(now-AU.lastKick>200);
+  // ---- Kick + Bass detector (responsive on kicks & warm bass, still strictly rejects highs/vocals/hats) ----
+  const fluxL=Math.max(0,bassMix-AU.prevL),fluxSn=Math.max(0,snare-AU.prevSn),fluxH=Math.max(0,high-AU.prevH);
+  AU.prevL=bassMix;AU.prevSn=snare;AU.prevH=high;
+  const bassDominant=(rBass>.009)&&(rBass>rh*1.40)&&(rBass>rm*.62)&&(rBass>rt*.78);
+  const kickTrig=bassDominant&&(bassMix>.42)&&((fluxL>.025&&bassMix>AU.lowA*1.22+.065)||(bassMix>AU.lowA*1.32+.085))&&(now-AU.lastKick>175);
   if(kickTrig){
-    const kStr=Math.min(1,Math.max((sub-AU.lowA)*1.65,fluxL*1.85));
-    AU.ev.kick=Math.max(.25,kStr);AU.lastKick=now;AU.cnt.kick++;
+    const kStr=Math.min(1,Math.max((bassMix-AU.lowA)*1.75,fluxL*1.9));
+    AU.ev.kick=Math.max(.26,kStr);AU.lastKick=now;AU.cnt.kick++;
     // Live BPM estimator from recent kick intervals (60..210 BPM)
     const kt=AU.kickTimes;kt.push(now);if(kt.length>10)kt.shift();
     if(kt.length>=5){
@@ -2238,8 +2251,8 @@ function onAudio(a){
     AU.ev.snare=Math.min(1,fluxSn*1.6);AU.lastSnare=now;AU.cnt.snare++;
   }
   if((high>AU.highA*1.45+.07)&&high>.40&&now-AU.lastHat>130){AU.ev.hat=1;AU.lastHat=now;AU.cnt.hat++}
-  if(bassDominant&&tot>AU.totSlow*1.9&&AU.totSlow<.42&&tot>.70&&now-AU.lastDrop>4000){AU.ev.drop=1;AU.lastDrop=now;AU.cnt.drop++;CAM.dropPending=true}
-  AU.lowA=AU.lowA*.89+sub*.11;AU.highA=AU.highA*.85+high*.15;AU.totSlow=AU.totSlow*.985+tot*.015;
+  if(bassDominant&&tot>AU.totSlow*1.85&&AU.totSlow<.44&&tot>.68&&now-AU.lastDrop>3800){AU.ev.drop=1;AU.lastDrop=now;AU.cnt.drop++;CAM.dropPending=true}
+  AU.lowA=AU.lowA*.88+bassMix*.12;AU.highA=AU.highA*.85+high*.15;AU.totSlow=AU.totSlow*.985+tot*.015;
   AU.fluxLowA=AU.fluxLowA*.90+fluxL*.10;AU.fluxSnA=AU.fluxSnA*.90+fluxSn*.10;
   // heavy/distorted: loud AND noisier than this song usually is
   AU.dist=AU.dist*.9+((AU.flat>AU.flatA+.08&&tot>.55)?.1:0);
@@ -2495,21 +2508,27 @@ function aimLight(){
   const sz=Math.round(Math.max(S.scene.h*1.7,700));if(sz!==S.lsz){S.lsz=sz;L.style.setProperty('--lsz',sz+'px')}
   L.style.transform=`translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`;
 }
-// words that act out what they mean (EN + PT)
+// words that act out what they mean (EN + PT) with kinetic animations & word-level particle bursts!
 const WORD_FX=[
-  [/^(fall|falls|falling|fell|drop|drops|dropping|down|sink|sinking|crash|crashing|gravity|cai|cair|caindo|caiu|desce|descer|baixo|chao|chão|queda)$/,'fall'],
-  [/^(rise|rising|rose|up|high|higher|fly|flying|float|floating|sky|heaven|lift|soar|sobe|subir|subindo|voa|voar|voando|alto|ceu|céu|nuvem|asa|asas)$/,'rise'],
-  [/^(spin|spinning|turn|turning|around|twist|round|roll|rolling|circle|world|gira|girar|girando|roda|rodar|volta|voltas|mundo)$/,'spin'],
-  [/^(shake|shaking|tremble|shiver|scared|nervous|rage|angry|fire|burn|burning|crazy|insane|treme|tremer|tremendo|fogo|queima|queimar|raiva|louco|louca|medo|choque)$/,'shake'],
-  [/^(explode|exploding|boom|bang|blow|blowing|burst|blast|bomb|kaboom|pop|explode|explodir|explosao|explosão|trovao|trovão|raio|impacto|estouro|bum)$/,'boom'],
-  [/^(whisper|whispers|quiet|small|little|soft|softly|shh|tiny|silent|silence|sussurro|calma|silencio|silêncio|pequeno|suave|baixo|quieto)$/,'small'],
+  [/^(love|loved|loving|lover|heart|hearts|kiss|kissing|sweet|darling|romance|crush|amor|coracao|coração|beijo|beija|beijar|paixao|paixão|amei|amo|amar|carinho)$/,'love'],
+  [/^(fire|fires|burn|burning|burnt|flame|flames|hot|blaze|hell|inferno|ash|ashes|fogo|chama|chamas|queima|queimar|queimando|quente|brasa|brasas|calor)$/,'fire'],
+  [/^(rain|raining|cry|crying|cried|tear|tears|water|ocean|sea|waves|drown|drowning|chuva|chover|chovendo|chorar|chorando|choro|lagrima|lágrima|lagrimas|lágrimas|mar|oceano|agua|água)$/,'rain'],
+  [/^(ice|icy|snow|snowing|cold|freeze|freezing|frozen|winter|frost|chill|gelo|neve|frio|congelar|congelado|inverno|gelado)$/,'ice'],
+  [/^(star|stars|shine|shining|glow|glowing|sparkle|sparkles|bright|sun|sunshine|moon|light|lights|estrela|estrelas|brilha|brilhar|brilho|sol|lua|luz|luzes|clarao|clarão)$/,'star'],
+  [/^(music|song|sing|singing|sang|dance|dancing|melody|rhythm|beat|beating|pulse|alive|musica|música|cantar|canta|cantando|dancar|dançar|danca|dança|som|melodia|ritmo|batida|pulso)$/,'music'],
+  [/^(fall|falls|falling|fell|drop|drops|dropping|down|sink|sinking|crash|crashing|gravity|ground|floor|cai|cair|caindo|caiu|desce|descer|descendo|baixo|chao|chão|queda|fundo)$/,'fall'],
+  [/^(rise|rising|rose|up|high|higher|fly|flying|float|floating|sky|heaven|lift|soar|wings|sobe|subir|subindo|voa|voar|voando|alto|ceu|céu|nuvem|asa|asas)$/,'rise'],
+  [/^(spin|spins|spinning|spun|turn|turning|around|twist|round|roll|rolling|circle|world|orbit|gira|girar|girando|roda|rodar|rodando|volta|voltas|mundo)$/,'spin'],
+  [/^(jump|jumps|jumping|bounce|bouncing|hop|leap|spring|pula|pular|pulando|salta|saltar|saltando)$/,'jump'],
+  [/^(fast|faster|run|running|speed|rush|race|racing|turbo|dash|correr|corre|correndo|rapido|rápido|velocidade|fuga)$/,'fast'],
+  [/^(explode|exploding|boom|bang|blow|blowing|burst|blast|bomb|kaboom|thunder|lightning|trovao|trovão|raio|raios|relampago|relâmpago|explodir|explosao|explosão|impacto|estouro|bum)$/,'boom'],
+  [/^(shake|shaking|tremble|shiver|scared|nervous|rage|angry|crazy|insane|psycho|treme|tremer|tremendo|raiva|louco|louca|medo|choque)$/,'shake'],
+  [/^(whisper|whispers|quiet|small|little|soft|softly|shh|tiny|silent|silence|sussurro|calma|silencio|silêncio|pequeno|suave|quieto)$/,'small'],
   [/^(loud|louder|big|bigger|huge|scream|screaming|shout|giant|massive|everything|forever|grita|gritar|grito|gigante|enorme|tudo|sempre|infinito|forte)$/,'big'],
-  [/^(fade|fading|gone|disappear|vanish|away|lost|goodbye|ghost|empty|some|sumir|sumiu|adeus|fantasma|vazio|longe|perdido|perdida)$/,'fade'],
+  [/^(fade|fading|gone|disappear|vanish|away|lost|goodbye|ghost|empty|shadow|shadows|some|sumir|sumiu|adeus|fantasma|vazio|longe|perdido|perdida|sombra|sombras)$/,'fade'],
   [/^(stretch|long|longer|slow|slowly|wait|waiting|devagar|lento|espera|esperar|eterno|longo)$/,'stretch'],
-  [/^(heart|love|loving|beat|beating|pulse|alive|coracao|coração|amor|bate|batendo|pulso|vivo|viva|batida)$/,'pulse'],
-  [/^(neon|light|lights|glow|shine|bright|star|stars|sun|flash|laser|luz|luzes|brilha|brilhar|brilho|estrela|estrelas|sol|clarao|clarão)$/,'neon'],
-  [/^(glitch|cyber|neon|electric|shock|broken|static|system|error|matrix|eletrico|elétrico|sistema|erro|quebra|quebrado|digital|virtual)$/,'glitchWord'],
-  [/^(color|colors|colour|rainbow|prism|dream|dreams|cor|cores|sonho|sonhos|magia|universo|galaxia|galáxia)$/,'chroma'],
+  [/^(glitch|cyber|electric|shock|broken|break|breaking|shatter|static|system|error|matrix|eletrico|elétrico|sistema|erro|quebra|quebrar|quebrado|digital|virtual)$/,'glitchWord'],
+  [/^(color|colors|colour|rainbow|prism|dream|dreams|magic|galaxy|universe|cor|cores|sonho|sonhos|magia|universo|galaxia|galáxia)$/,'chroma'],
 ];
 
 /* ---------- camera: tiktok-edit style moves (short, one at a time, zoom capped) ---------- */
@@ -2828,24 +2847,97 @@ function camWord(s){
     CAM.pulse&&CAM.pulse.playState==='running'&&CAM.pulse.cancel();
     CAM.pulse=cam.animate([{translate:'0px 0px',scale:'1'},{translate:`${dx.toFixed(1)}px ${dy.toFixed(1)}px`,scale:`${1+.03*k}`,offset:.35},{translate:'0px 0px',scale:'1'}],{duration:460,easing:'cubic-bezier(.25,.8,.3,1)'})}
 }
+function spawnWordBurst(el,glyphs,colors,mode='rise',count=7){
+  if(S.low||!el)return;
+  const r=el.getBoundingClientRect();
+  if(!r||r.width<2||r.height<2)return;
+  const n=Math.min(10,Math.max(4,count));
+  for(let i=0;i<n;i++){
+    const p=document.createElement('span');
+    p.className='wp-burst';
+    p.textContent=glyphs[i%glyphs.length];
+    const col=colors[i%colors.length];
+    const sz=Math.max(13,Math.min(34,r.height*(.26+Math.random()*.22)));
+    const sx=r.left+r.width*(.12+Math.random()*.76);
+    const sy=r.top+r.height*(mode==='fall'?.72:.35);
+    p.style.fontSize=sz.toFixed(0)+'px';
+    p.style.color=col;
+    p.style.textShadow=`0 0 12px ${col}`;
+    document.body.appendChild(p);
+    let dx=(Math.random()-.5)*r.width*1.15;
+    let dy=-(45+Math.random()*85);
+    let rot=(Math.random()-.5)*44;
+    if(mode==='fall'){dx=(Math.random()-.5)*r.width*.55;dy=55+Math.random()*95;rot=(Math.random()-.5)*25}
+    else if(mode==='radial'){const ang=(Math.PI*2*i/n)+(Math.random()-.5)*.4,dist=45+Math.random()*75;dx=Math.cos(ang)*dist;dy=Math.sin(ang)*dist;rot=(Math.random()-.5)*90}
+    const dur=720+Math.random()*420;
+    const anim=p.animate([
+      {transform:`translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0) scale(.35) rotate(0deg)`,opacity:0},
+      {transform:`translate3d(${(sx+dx*.35).toFixed(1)}px,${(sy+dy*.35).toFixed(1)}px,0) scale(1.15) rotate(${(rot*.5).toFixed(1)}deg)`,opacity:1,offset:.22},
+      {transform:`translate3d(${(sx+dx).toFixed(1)}px,${(sy+dy).toFixed(1)}px,0) scale(.65) rotate(${rot.toFixed(1)}deg)`,opacity:0}
+    ],{duration:dur,easing:'cubic-bezier(.16,.85,.3,1)'});
+    anim.onfinish=()=>p.remove();
+  }
+}
 function wordFx(s,p){
   if(S.low||!S.react)return;
   const w=(s.w||'').toLowerCase().replace(/[^\p{L}']/gu,''),el=s.el,R=S.react;
   let kind=null;for(const [re,k] of WORD_FX)if(re.test(w)){kind=k;break}
   const hold=s.next!=null?Math.max(0,s.next-s.t):0;
   const A=(kf,o)=>el.animate(kf,Object.assign({easing:'cubic-bezier(.2,.8,.3,1)'},o));
+  try{if(typeof LYRIC_FX!=='undefined')LYRIC_FX.onWord(s,el)}catch(e){}
+  try{if(typeof VEC!=='undefined')VEC.onWord(el)}catch(e){}
   switch(kind){
-    case'fall':A([{translate:'0 -.7em',rotate:'-6deg'},{translate:'0 .12em',rotate:'3deg',offset:.7},{translate:'0 0',rotate:'0deg'}],{duration:700,easing:'cubic-bezier(.5,0,.5,1.4)'});return;
-    case'rise':A([{translate:'0 .6em',opacity:.3},{translate:'0 -.08em',opacity:1,offset:.7},{translate:'0 0'}],{duration:1100});return;
-    case'spin':A([{rotate:'-360deg',scale:.6},{rotate:'0deg',scale:1}],{duration:800});return;
-    case'shake':A([{translate:'0 0'},{translate:'-.05em .02em'},{translate:'.05em -.02em'},{translate:'-.04em 0'},{translate:'.04em .02em'},{translate:'-.02em 0'},{translate:'0 0'}],{duration:450,iterations:2,easing:'linear'});return;
-    case'boom':A([{scale:2.1,opacity:.2},{scale:.92,opacity:1,offset:.55},{scale:1}],{duration:650});if(S.flashes!==false){const r=el.getBoundingClientRect();impactFlash(r.left+r.width/2,r.top+r.height/2)}return;
-    case'small':A([{scale:1},{scale:.78,opacity:.75}],{duration:600,fill:'forwards'});return;
-    case'big':A([{scale:1.55},{scale:1}],{duration:700,easing:'cubic-bezier(.2,1.4,.4,1)'});return;
-    case'fade':A([{opacity:1},{opacity:.35}],{duration:Math.max(900,hold*1000),fill:'forwards',easing:'ease-in'});return;
+    case'love':
+      A([{scale:1,filter:'drop-shadow(0 0 0px transparent)'},{scale:1.18,filter:'drop-shadow(0 0 18px #ff6fa8)',offset:.35},{scale:1.05,filter:'drop-shadow(0 0 10px #ff8fb8)',offset:.68},{scale:1,filter:'drop-shadow(0 0 0px transparent)'}],{duration:880,easing:'ease-in-out'});
+      spawnWordBurst(el,['♥','♡','❤'],['#ff5c9e','#ff8ec4','#ffb3d9','#ff3b7f'],'rise',8);
+      return;
+    case'fire':
+      A([{translate:'0 0',filter:'brightness(1.7) drop-shadow(0 0 18px #ff6b2b)'},{translate:'-.04em -.03em',filter:'brightness(1.4) drop-shadow(0 0 22px #ffae34)',offset:.3},{translate:'.04em -.01em',offset:.6},{translate:'0 0',filter:'none'}],{duration:720});
+      spawnWordBurst(el,['✦','•','✴'],['#ff5722','#ff9800','#ffd54f'],'rise',8);
+      return;
+    case'rain':
+      A([{translate:'0 -.08em',filter:'drop-shadow(0 0 14px #64d2ff)'},{translate:'0 .14em',filter:'drop-shadow(0 0 8px #64d2ff)',offset:.6},{translate:'0 0',filter:'none'}],{duration:900});
+      spawnWordBurst(el,['•','💧','·'],['#64d2ff','#9ee7ff','#38bdf8'],'fall',7);
+      return;
+    case'ice':
+      A([{scale:1.08,filter:'brightness(1.45) drop-shadow(0 0 18px #b8f2ff)'},{scale:1,filter:'none'}],{duration:820});
+      spawnWordBurst(el,['❄','✦','✧'],['#c8f4ff','#ffffff','#7dd3fc'],'radial',7);
+      return;
+    case'star':
+      A([{filter:'brightness(1.9) drop-shadow(0 0 20px #ffe58f)',scale:1.14},{filter:'brightness(1) drop-shadow(0 0 0px transparent)',scale:1}],{duration:760});
+      spawnWordBurst(el,['✦','★','✧'],['#fff3b0','#ffd166','#ffffff'],'radial',8);
+      return;
+    case'music':
+      A([{rotate:'-5deg',scale:1.1},{rotate:'5deg',scale:1.12,offset:.5},{rotate:'0deg',scale:1}],{duration:720,easing:'ease-in-out'});
+      spawnWordBurst(el,['♪','♫','♬'],['#c084fc','#f472b6','#60a5fa'],'rise',6);
+      return;
+    case'fall':
+      A([{translate:'0 -.55em',rotate:'-7deg',opacity:.85},{translate:'0 .28em',rotate:'5deg',opacity:1,offset:.58},{translate:'0 -.06em',rotate:'-2deg',offset:.80},{translate:'0 0',rotate:'0deg'}],{duration:780,easing:'cubic-bezier(.45,0,.35,1.35)'});
+      return;
+    case'rise':
+      A([{translate:'0 .55em',opacity:.35},{translate:'0 -.18em',opacity:1,offset:.68},{translate:'0 0'}],{duration:1050});
+      return;
+    case'spin':
+      A([{rotate:'-360deg',scale:.68},{rotate:'14deg',scale:1.08,offset:.82},{rotate:'0deg',scale:1}],{duration:840,easing:'cubic-bezier(.2,.9,.3,1)'});
+      return;
+    case'jump':
+      A([{translate:'0 0',scale:'1.06 .92'},{translate:'0 -.55em',scale:'.94 1.12',offset:.42},{translate:'0 .08em',scale:'1.05 .95',offset:.76},{translate:'0 0',scale:'1 1'}],{duration:680,easing:'cubic-bezier(.22,1.25,.36,1)'});
+      return;
+    case'fast':
+      A([{translate:'-.35em 0',skewX:'-24deg',opacity:.5},{translate:'.12em 0',skewX:'-14deg',opacity:1,offset:.55},{translate:'0 0',skewX:'0deg'}],{duration:440,easing:'cubic-bezier(.16,1,.3,1)'});
+      return;
+    case'shake':
+      A([{translate:'0 0'},{translate:'-.06em .025em'},{translate:'.06em -.025em'},{translate:'-.05em 0'},{translate:'.05em .02em'},{translate:'-.02em 0'},{translate:'0 0'}],{duration:440,iterations:2,easing:'linear'});
+      return;
+    case'boom':
+      A([{scale:2.1,opacity:.2},{scale:.92,opacity:1,offset:.55},{scale:1}],{duration:650});
+      spawnWordBurst(el,['⚡','✦','✴'],['#fde047','#fb923c','#ffffff'],'radial',8);
+      if(S.flashes!==false){const r=el.getBoundingClientRect();impactFlash(r.left+r.width/2,r.top+r.height/2)}
+      return;
+    case'small':A([{scale:1},{scale:.76,opacity:.72}],{duration:620,fill:'forwards'});return;
+    case'big':A([{scale:1.62},{scale:1}],{duration:720,easing:'cubic-bezier(.2,1.4,.4,1)'});return;
+    case'fade':A([{opacity:1,filter:'blur(0px)'},{opacity:.32,filter:'blur(2px)'}],{duration:Math.max(900,hold*1000),fill:'forwards',easing:'ease-in'});return;
     case'stretch':A([{scale:'1.7 1'},{scale:'1 1'}],{duration:Math.max(700,hold*900),easing:'cubic-bezier(.2,.9,.3,1)'});return;
-    case'pulse':A([{scale:1},{scale:1.18},{scale:1},{scale:1.12},{scale:1}],{duration:900,easing:'ease-in-out'});return;
-    case'neon':A([{filter:'brightness(1.8) drop-shadow(0 0 18px var(--accent))',scale:1.12},{filter:'brightness(1) drop-shadow(0 0 0px transparent)',scale:1}],{duration:680});return;
     case'chroma':A([{filter:'drop-shadow(-6px 0 0 var(--c1)) drop-shadow(6px 0 0 var(--c2))',scale:1.08},{filter:'none',scale:1}],{duration:560});return;
     case'glitchWord':A([{translate:'0 0',skewX:'0deg'},{translate:'-12px 3px',skewX:'18deg',offset:.2},{translate:'10px -2px',skewX:'-14deg',offset:.45},{translate:'-5px 1px',skewX:'8deg',offset:.7},{translate:'0 0',skewX:'0deg'}],{duration:360,easing:'steps(1)'});return;
   }
@@ -2854,8 +2946,6 @@ function wordFx(s,p){
   // belted words land bigger
   const v=AU.mid||0;if(v>.72)A([{scale:1+.22*R*(v-.6)/.4},{scale:1}],{duration:320});
   else if(S.beatMode==='hyper'&&!S.low)A([{scale:1+.1*R},{scale:1}],{duration:220});
-  try{if(typeof LYRIC_FX!=='undefined')LYRIC_FX.onWord(s,el)}catch(e){}
-  try{if(typeof VEC!=='undefined')VEC.onWord(el)}catch(e){}
 }
 function impactFlash(x,y){
   const L=$('light');if(!L)return;L.style.transform=`translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`;
@@ -3524,13 +3614,13 @@ const LENS={
         const u=(x/(sz-1))*2-1,u2=u*u;
         let dx,dy;
         if(style==='fisheye'){
-          const r=Math.hypot(u,v),f=Math.min(1,Math.pow(Math.min(1.414,r),2.05)*.46);
+          const r=Math.hypot(u,v),f=Math.min(1,Math.pow(Math.min(1.414,r),1.82)*.62);
           dx=-Math.max(-1,Math.min(1,u*f));
           dy=-Math.max(-1,Math.min(1,v*f));
         }else{
-          // Smooth C-shaped curved monitor: deep recessed center, edges & corners gently flare forward
-          dx=Math.max(-1,Math.min(1,u*(.62-u2*.58)*(1-v2*.18)));
-          dy=Math.max(-1,Math.min(1,v*(.52-u2*.88)));
+          // Enhanced 3D concave curved lens: deeper recessed center, sides & corners pop forward for 3D depth
+          dx=Math.max(-1,Math.min(1,u*(.84-u2*.74)*(1-v2*.14)));
+          dy=Math.max(-1,Math.min(1,v*(.68-u2*1.12)));
         }
         const i=(y*sz+x)*4;
         d[i]=Math.round(128+dx*127);
@@ -3552,13 +3642,13 @@ const LENS={
     if(!lr)return;
     if(fe>.005){
       this.buildMap(st);
-      const baseMax=st==='curved'?64:78;
+      const baseMax=st==='curved'?96:104;
       const sc=Math.round(fe*baseMax);
       const disp=$('feDisp');if(disp)disp.setAttribute('scale',String(sc));
       this.lastDisp=sc;this.bulge=0;
       lr.style.filter='url(#fisheyeFilter)';
-      lr.style.transform=`scale(${(1+fe*(st==='curved'?.07:.16)).toFixed(4)})`;
-      if(vig)vig.style.opacity=(fe*(st==='curved'?.52:.82)).toFixed(2);
+      lr.style.transform=`scale(${(1+fe*(st==='curved'?.115:.20)).toFixed(4)})`;
+      if(vig)vig.style.opacity=(fe*(st==='curved'?.62:.86)).toFixed(2);
     }else{
       lr.style.filter='';lr.style.transform='';
       if(vig)vig.style.opacity='0';
@@ -3566,19 +3656,19 @@ const LENS={
       this.lastDisp=0;this.bulge=0;
     }
   },
-  kick(k){if(!S.low&&S.fisheye>0&&S.fisheyeBeat)this.bulge=Math.min(1,this.bulge+.35+.4*k)},
-  drop(){if(!S.low&&S.fisheye>0&&S.fisheyeBeat)this.bulge=1.25},
+  kick(k){if(!S.low&&S.fisheye>0&&S.fisheyeBeat)this.bulge=Math.min(1.1,this.bulge+.40+.45*k)},
+  drop(){if(!S.low&&S.fisheye>0&&S.fisheyeBeat)this.bulge=1.35},
   tick(now,dt){
     // Zero per-frame filter invalidation unless beat-bulge is actively decaying!
     if(S.low||!this.bulge)return;
     const fe=Math.max(0,Math.min(1,(S.fisheye||0)/100)),st=S.lensStyle||'curved';
     if(fe<=.005){this.bulge=0;return}
     this.bulge*=Math.exp(-(dt||.0167)*6);if(this.bulge<.015)this.bulge=0;
-    const baseMax=st==='curved'?64:78;
-    const sc=Math.round((fe*baseMax)+(this.bulge*24*fe));
+    const baseMax=st==='curved'?96:104;
+    const sc=Math.round((fe*baseMax)+(this.bulge*32*fe));
     if(sc!==this.lastDisp){this.lastDisp=sc;const disp=$('feDisp');if(disp)disp.setAttribute('scale',String(sc))}
     const lr=$('lensRoot');
-    if(lr)lr.style.transform=`scale(${(1+fe*(st==='curved'?.07:.16)+this.bulge*.022*fe).toFixed(4)})`;
+    if(lr)lr.style.transform=`scale(${(1+fe*(st==='curved'?.115:.20)+this.bulge*.028*fe).toFixed(4)})`;
   }
 };
 LENS.applyStatic();
