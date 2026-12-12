@@ -463,7 +463,12 @@ function Get-Seed {
                   <Button x:Name="BtnKineticPng" Style="{StaticResource PillTonal}" Content="Trocar personagem PNG" Margin="0,0,8,6"/>
                   <Button x:Name="BtnOpenLiveCaptions" Style="{StaticResource PillTonal}" Content="Legendas ao Vivo" Margin="0,0,0,6"/>
                 </WrapPanel>
-                <CheckBox x:Name="SwAutoLyricsCC" Style="{StaticResource Switch}" Margin="0,10,0,0"
+                <TextBlock Text="Papel de parede quando não há música tocando (Idle)" FontSize="12.5" FontWeight="SemiBold" Margin="2,6,0,6" Foreground="{DynamicResource OnSurfaceVar}"/>
+                <WrapPanel Margin="0,0,0,2">
+                  <Button x:Name="BtnPulseIdleImg" Style="{StaticResource PillTonal}" Content="Imagem / GIF (Idle)" Margin="0,0,8,6"/>
+                  <Button x:Name="BtnPulseIdleVid" Style="{StaticResource PillTonal}" Content="Vídeo MP4 / WebM (Idle)" Margin="0,0,0,6"/>
+                </WrapPanel>
+                <CheckBox x:Name="SwAutoLyricsCC" Style="{StaticResource Switch}" Margin="0,6,0,0"
                           Content="Captura automática de letras (Closed Captions)"
                           Tag="Tenta gerar legendas sincronizadas (YouTube CC + Auto-CC) em músicas sem letra"/>
               </StackPanel>
@@ -988,6 +993,9 @@ function Get-Seed {
                   <Button x:Name="BtnWhSubExcludes" Style="{StaticResource PillTonal}" Content="Exclusões"/>
                 </StackPanel>
               </Border>
+              <CheckBox x:Name="SwWhAlert" Style="{StaticResource Switch}" Margin="2,10,0,0"
+                        Content="Avisar ao abrir o app se o Windhawk estiver fechado"
+                        Tag="Recomenda iniciar o Windhawk automaticamente caso os mods estejam parados"/>
             </StackPanel>
           </Border>
 
@@ -3409,6 +3417,24 @@ function Show-PulseLyricsAllSettingsDialog {
 }
 $ui.BtnPulseAllSettings.Add_Click({ Show-PulseLyricsAllSettingsDialog })
 
+$ui.BtnPulseIdleImg.Add_Click({
+    $ofd = New-Object System.Windows.Forms.OpenFileDialog
+    $ofd.Title  = 'Escolher Imagem ou GIF para o modo Idle (sem música)'
+    $ofd.Filter = 'Imagens e GIFs|*.png;*.jpg;*.jpeg;*.webp;*.gif|Todos os arquivos|*.*'
+    if ($ofd.ShowDialog() -ne 'OK') { return }
+    $ok = Send-KineticLiveConfig @{ clockstyle = 'mond'; idlebgmode = 'image'; idlebgfile = $ofd.FileName }
+    Set-Status $(if ($ok) { "Fundo Idle (Imagem/GIF) aplicado: $(Split-Path $ofd.FileName -Leaf)" } else { "Fundo Idle salvo: $(Split-Path $ofd.FileName -Leaf)" })
+})
+
+$ui.BtnPulseIdleVid.Add_Click({
+    $ofd = New-Object System.Windows.Forms.OpenFileDialog
+    $ofd.Title  = 'Escolher Vídeo animado (.mp4 / .webm) para o modo Idle (sem música)'
+    $ofd.Filter = 'Vídeos MP4 / WebM|*.mp4;*.webm|Todos os arquivos|*.*'
+    if ($ofd.ShowDialog() -ne 'OK') { return }
+    $ok = Send-KineticLiveConfig @{ clockstyle = 'mond'; idlebgmode = 'video'; idlevidfile = $ofd.FileName }
+    Set-Status $(if ($ok) { "Fundo Idle (Vídeo) aplicado: $(Split-Path $ofd.FileName -Leaf)" } else { "Fundo Idle (Vídeo) salvo: $(Split-Path $ofd.FileName -Leaf)" })
+})
+
 # ---------------- Assistência do Dispositivo (TODAS as funções do Microsoft PC Manager) ----------------
 function Set-CareBusy([bool]$busy, [string]$msg = '') {
     $ui.CareActionBar.Visibility = if ($busy) { 'Visible' } else { 'Collapsed' }
@@ -4612,9 +4638,82 @@ try {
     }
 } catch {}
 
+$script:whPromptDlg = $null
+function Test-WindhawkRunningAndPrompt {
+    try {
+        if ($ui.SwWhAlert) { $ui.SwWhAlert.IsChecked = ($script:cfg.ignorarAlertaWindhawk -ne $true) }
+        if ($script:cfg.ignorarAlertaWindhawk -eq $true) { return }
+        $whExe = 'C:\Program Files\Windhawk\windhawk.exe'
+        $whSvc = Get-Service -Name 'Windhawk' -ErrorAction SilentlyContinue
+        if (-not (Test-Path $whExe) -and -not $whSvc) { return }
+        $procRunning = [bool](Get-Process -Name 'windhawk' -ErrorAction SilentlyContinue)
+        $svcRunning  = ($whSvc -and $whSvc.Status -eq 'Running')
+        if ($procRunning -or $svcRunning) { return }
+
+        $dlg = New-Object Windows.Window
+        $dlg.Title = 'Lumina Studio — Windhawk fechado'
+        $dlg.Width = 470; $dlg.Height = 275; $dlg.ResizeMode = 'NoResize'
+        $dlg.WindowStartupLocation = 'CenterOwner'; $dlg.Owner = $win
+        foreach ($rk in $win.Resources.Keys) { try { $dlg.Resources[$rk] = $win.Resources[$rk] } catch {} }
+        $dlg.Background = $win.Resources['Bg']; $dlg.Foreground = $win.Resources['OnSurface']
+        $dlg.FontFamily = New-Object Windows.Media.FontFamily 'Segoe UI Variable Text, Segoe UI'
+
+        $root = New-Object Windows.Controls.StackPanel; $root.Margin = Th '22,18,22,18'
+        $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = 'O Windhawk está fechado'; $t1.FontSize = 18; $t1.FontWeight = 'SemiBold'; $t1.Foreground = $win.Resources['Primary']
+        $t2 = New-Object Windows.Controls.TextBlock
+        $t2.Text = 'Para aproveitar todos os temas visuais, a dock personalizada e os seus mods com a melhor experiência no Lumina Studio, recomendamos iniciar o Windhawk agora.'
+        $t2.FontSize = 13; $t2.Foreground = $win.Resources['OnSurface']; $t2.TextWrapping = 'Wrap'; $t2.Margin = Th '0,10,0,14'
+
+        $cbDont = New-Object Windows.Controls.CheckBox
+        $cbDont.Content = 'Não me lembrar novamente'; $cbDont.Foreground = $win.Resources['OnSurfaceVar']; $cbDont.FontSize = 12.5; $cbDont.Margin = Th '0,0,0,18'
+
+        $btnRow = New-Object Windows.Controls.StackPanel; $btnRow.Orientation = 'Horizontal'; $btnRow.HorizontalAlignment = 'Right'
+        $bKeep = New-Object Windows.Controls.Button; $bKeep.Content = 'Manter fechado'; $bKeep.Style = $dlg.Resources['PillTonal']; $bKeep.Margin = Th '0,0,10,0'
+        $bStart = New-Object Windows.Controls.Button; $bStart.Content = 'Iniciar Windhawk agora'; $bStart.Style = $dlg.Resources['Pill']
+        [void]$btnRow.Children.Add($bKeep); [void]$btnRow.Children.Add($bStart)
+
+        [void]$root.Children.Add($t1); [void]$root.Children.Add($t2); [void]$root.Children.Add($cbDont); [void]$root.Children.Add($btnRow)
+        $dlg.Content = $root
+
+        $script:whPromptState = @{ dlg = $dlg; cb = $cbDont; whExe = $whExe }
+        $bKeep.Add_Click({
+            if ($script:whPromptState.cb.IsChecked) {
+                Set-CfgSafe 'ignorarAlertaWindhawk' $true; Save-Config
+                if ($ui.SwWhAlert) { $ui.SwWhAlert.IsChecked = $false }
+            }
+            $script:whPromptState.dlg.Close()
+        })
+        $bStart.Add_Click({
+            if ($script:whPromptState.cb.IsChecked) {
+                Set-CfgSafe 'ignorarAlertaWindhawk' $true; Save-Config
+                if ($ui.SwWhAlert) { $ui.SwWhAlert.IsChecked = $false }
+            }
+            try { Start-Service -Name 'Windhawk' -ErrorAction SilentlyContinue } catch {}
+            if (Test-Path $script:whPromptState.whExe) {
+                try { Start-Process $script:whPromptState.whExe -ArgumentList '-tray-only' } catch {}
+            }
+            $script:whPromptState.dlg.Close()
+            Set-Status 'Windhawk iniciado! Seus mods e temas já estão ativos.'
+        })
+        [void]$dlg.ShowDialog()
+    } catch {}
+}
+
+if ($ui.SwWhAlert) {
+    $ui.SwWhAlert.IsChecked = ($script:cfg.ignorarAlertaWindhawk -ne $true)
+    $ui.SwWhAlert.Add_Click({
+        Set-CfgSafe 'ignorarAlertaWindhawk' (-not [bool]$ui.SwWhAlert.IsChecked)
+        Save-Config
+        Set-Status $(if ($ui.SwWhAlert.IsChecked) { 'Alerta de Windhawk fechado ativado.' } else { 'Alerta de Windhawk fechado silenciado.' })
+    })
+}
+
 $task = try { $sch = New-Object -ComObject Schedule.Service; $sch.Connect(); $sch.GetFolder('\').GetTask('Monet Icon Pack') } catch { $null }
 Update-Theme
-$win.Add_ContentRendered({ Update-ResponsiveLayout; Refresh-All; Load-Walls })
+$win.Add_ContentRendered({
+    Update-ResponsiveLayout; Refresh-All; Load-Walls
+    $win.Dispatcher.BeginInvoke([Action]{ Test-WindhawkRunningAndPrompt }, [Windows.Threading.DispatcherPriority]::Background) | Out-Null
+})
 if (-not $task) { Show-AppliedStatus 'Atenção: sincronização não instalada' }
 $win.Dispatcher.Add_UnhandledException({
     param($s, $e)
