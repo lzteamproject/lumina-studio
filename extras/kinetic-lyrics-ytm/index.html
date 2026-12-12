@@ -2189,44 +2189,44 @@ function onAudio(a){
   AU.stereo=AU.stereo*.82+stRaw*.18;
   // ---- 5 precision bands (WE gives 64 bins per channel, low -> high) ----
   const band=(lo,hi)=>{let v=0;for(let k=lo;k<hi;k++)v+=a[k]+a[64+k];return v/((hi-lo)*2)};
-  const rSub=band(0,3),rl=band(0,6),rSn=band(6,16),rm=band(8,30),rh=band(34,63),rt=band(0,63),now=performance.now();
-  // ---- dual-speed AGC: adapts seamlessly to quiet & loud tracks and any Windows volume ----
-  const P=AU.pk||(AU.pk=(()=>{try{const v=JSON.parse(localStorage.getItem('kl:agc'));if(v&&v.t>0)return v}catch(e){}return{s:.001,l:.001,sn:.001,m:.001,h:.001,t:.001}})());
-  if(!P.s)P.s=P.l||.001;if(!P.sn)P.sn=P.m||.001;
+  const rSub=band(0,3),rl=band(0,4),rSn=band(7,16),rm=band(10,30),rh=band(34,63),rt=band(0,63),now=performance.now();
+  // ---- stable AGC: tracks peak per band without over-amplifying silence or treble leaks ----
+  const P=AU.pk||(AU.pk=(()=>{try{const v=JSON.parse(localStorage.getItem('kl:agc'));if(v&&v.t>0)return v}catch(e){}return{s:.002,l:.002,sn:.002,m:.002,h:.002,t:.002}})());
+  if(!P.s)P.s=P.l||.002;if(!P.sn)P.sn=P.m||.002;
   const dk=S.playing?1:0;
-  const calm=rt<P.t*.32?2.4:1.0; // faster AGC release when track goes quiet so gentle passages stay alive
-  P.s =Math.max(P.s *(1-.0045*dk*calm),rSub);
-  P.l =Math.max(P.l *(1-.0045*dk*calm),rl);
-  P.sn=Math.max(P.sn*(1-.0045*dk*calm),rSn);
-  P.m =Math.max(P.m *(1-.0040*dk*calm),rm);
-  P.h =Math.max(P.h *(1-.0045*dk*calm),rh);
-  P.t =Math.max(P.t *(1-.0025*dk*calm),rt);
+  P.s =Math.max(P.s *(1-.0030*dk),rSub,.002);
+  P.l =Math.max(P.l *(1-.0030*dk),rl,.002);
+  P.sn=Math.max(P.sn*(1-.0035*dk),rSn,.002);
+  P.m =Math.max(P.m *(1-.0035*dk),rm,.002);
+  P.h =Math.max(P.h *(1-.0035*dk),rh,.002);
+  P.t =Math.max(P.t *(1-.0020*dk),rt,.002);
   if(S.playing&&now-(AU.savedAt||0)>15000){AU.savedAt=now;try{localStorage.setItem('kl:agc',JSON.stringify(P))}catch(e){}}
-  const quiet=P.t<.0012;
-  const sub=quiet?0:Math.min(1.25,rSub/Math.max(P.s,.0012));
-  const low=quiet?0:Math.min(1.25,rl/Math.max(P.l,.0012));
-  const snare=quiet?0:Math.min(1.25,rSn/Math.max(P.sn,.0012));
-  const mid=quiet?0:Math.min(1.25,rm/Math.max(P.m,.0012));
-  const high=quiet?0:Math.min(1.25,rh/Math.max(P.h,.0012));
-  const tot=quiet?0:Math.min(1.25,rt/Math.max(P.t,.0012));
+  const quiet=P.t<.0025||rt<.0015;
+  const sub=quiet?0:Math.min(1.2,rSub/Math.max(P.s,.004));
+  const low=quiet?0:Math.min(1.2,rl/Math.max(P.l,.004));
+  const snare=quiet?0:Math.min(1.2,rSn/Math.max(P.sn,.003));
+  const mid=quiet?0:Math.min(1.2,rm/Math.max(P.m,.003));
+  const high=quiet?0:Math.min(1.2,rh/Math.max(P.h,.003));
+  const tot=quiet?0:Math.min(1.2,rt/Math.max(P.t,.003));
   AU.sub=sub;AU.low=low;AU.snare=snare;AU.mid=mid;AU.high=high;AU.tot=tot;AU.raw=rt;
-  // AGC-normalised beat envelope (works identically at 20% or 100% Windows volume!)
-  S.beat=Math.min(1,Math.max(0,(sub*.65+low*.35)*1.08));
+  // Beat envelope strictly driven by true sub-bass (20-120 Hz)
+  S.beat=Math.min(1,Math.max(0,sub*1.05));
   if(S.playing&&!S.clockMode&&!S.low){
     if((S.audioN&1)===0){
-      const normP=Math.max(P.t*2.2,.002);
-      for(let b=0;b<24;b++){const lo=Math.floor(b*2.5),hi=Math.max(lo+1,Math.floor((b+1)*2.5));let sv=0;for(let k=lo;k<hi&&k<64;k++)sv+=a[k]+a[64+k];const nv=quiet?0:Math.min(1,(sv/((hi-lo)*2))/normP);AU.bins[b]=AU.bins[b]*.50+nv*.50}
+      const normP=Math.max(P.t*2.2,.0025);
+      for(let b=0;b<24;b++){const lo=Math.floor(b*2.5),hi=Math.max(lo+1,Math.floor((b+1)*2.5));let sv=0;for(let k=lo;k<hi&&k<64;k++)sv+=a[k]+a[64+k];const nv=quiet?0:Math.min(1,(sv/((hi-lo)*2))/normP);AU.bins[b]=AU.bins[b]*.55+nv*.45}
       let lg=0,ar=0,n=0;const eps=Math.max(P.t*.02,1e-5);for(let k=4;k<60;k+=2){const v=(a[k]+a[64+k])/2+eps;lg+=Math.log(v);ar+=v;n++}
       const flat=Math.exp(lg/n)/(ar/n);AU.flat=AU.flat*.8+flat*.2;AU.flatA=(AU.flatA??flat)*.995+flat*.005;
     }
   }
-  // ---- Spectral Flux onset detection (accurate even on continuous sub-bass / Phonk / EDM) ----
-  const fluxL=Math.max(0,low-AU.prevL),fluxSn=Math.max(0,snare-AU.prevSn),fluxH=Math.max(0,high-AU.prevH);
-  AU.prevL=low;AU.prevSn=snare;AU.prevH=high;
-  const kickTrig=((low>AU.lowA*1.26+.07)||(fluxL>AU.fluxLowA*1.95+.075&&low>.34))&&low>.36&&now-AU.lastKick>155;
+  // ---- Pure Kick detector (strict sub-bass dominance: rejects highs, vocals, snares & hats!) ----
+  const fluxL=Math.max(0,sub-AU.prevL),fluxSn=Math.max(0,snare-AU.prevSn),fluxH=Math.max(0,high-AU.prevH);
+  AU.prevL=sub;AU.prevSn=snare;AU.prevH=high;
+  const bassDominant=(rSub>.012)&&(rSub>rh*1.55)&&(rSub>rm*.85)&&(rSub>rt*.95);
+  const kickTrig=bassDominant&&(sub>.50)&&(fluxL>.045)&&(sub>AU.lowA*1.36+.09)&&(now-AU.lastKick>200);
   if(kickTrig){
-    const kStr=Math.min(1,Math.max((low-AU.lowA)*1.75,fluxL*2.1));
-    AU.ev.kick=Math.max(.22,kStr);AU.lastKick=now;AU.cnt.kick++;
+    const kStr=Math.min(1,Math.max((sub-AU.lowA)*1.65,fluxL*1.85));
+    AU.ev.kick=Math.max(.25,kStr);AU.lastKick=now;AU.cnt.kick++;
     // Live BPM estimator from recent kick intervals (60..210 BPM)
     const kt=AU.kickTimes;kt.push(now);if(kt.length>10)kt.shift();
     if(kt.length>=5){
@@ -2234,12 +2234,12 @@ function onAudio(a){
       if(ivs.length>=4){ivs.sort((x,y)=>x-y);const med=ivs[ivs.length>>1];const est=Math.round(60000/med);AU.bpmLive=AU.bpmLive?Math.round(AU.bpmLive*.75+est*.25):est;if(S.mood&&!S.mood.bpm)S.mood.bpm=AU.bpmLive}
     }
   }
-  if(fluxSn>AU.fluxSnA*2.05+.07&&snare>.36&&now-AU.lastSnare>160&&now-AU.lastKick>55){
-    AU.ev.snare=Math.min(1,fluxSn*2.0);AU.lastSnare=now;AU.cnt.snare++;
+  if(fluxSn>AU.fluxSnA*2.2+.09&&snare>.42&&now-AU.lastSnare>190&&now-AU.lastKick>70){
+    AU.ev.snare=Math.min(1,fluxSn*1.6);AU.lastSnare=now;AU.cnt.snare++;
   }
-  if((high>AU.highA*1.36+.055||fluxH>.22)&&high>.32&&now-AU.lastHat>105){AU.ev.hat=1;AU.lastHat=now;AU.cnt.hat++}
-  if(tot>AU.totSlow*1.85&&AU.totSlow<.42&&tot>.68&&now-AU.lastDrop>3800){AU.ev.drop=1;AU.lastDrop=now;AU.cnt.drop++;CAM.dropPending=true}
-  AU.lowA=AU.lowA*.88+low*.12;AU.highA=AU.highA*.84+high*.16;AU.totSlow=AU.totSlow*.985+tot*.015;
+  if((high>AU.highA*1.45+.07)&&high>.40&&now-AU.lastHat>130){AU.ev.hat=1;AU.lastHat=now;AU.cnt.hat++}
+  if(bassDominant&&tot>AU.totSlow*1.9&&AU.totSlow<.42&&tot>.70&&now-AU.lastDrop>4000){AU.ev.drop=1;AU.lastDrop=now;AU.cnt.drop++;CAM.dropPending=true}
+  AU.lowA=AU.lowA*.89+sub*.11;AU.highA=AU.highA*.85+high*.15;AU.totSlow=AU.totSlow*.985+tot*.015;
   AU.fluxLowA=AU.fluxLowA*.90+fluxL*.10;AU.fluxSnA=AU.fluxSnA*.90+fluxSn*.10;
   // heavy/distorted: loud AND noisier than this song usually is
   AU.dist=AU.dist*.9+((AU.flat>AU.flatA+.08&&tot>.55)?.1:0);
@@ -3256,18 +3256,11 @@ const BEAT={
     if(kf)for(const el of this.shakeTargets())el.animate(kf,{duration:dur,easing:sm==='glitch'?'steps(1)':'cubic-bezier(.2,.8,.3,1)'});
   },
   snare(s,now){
+    // Snare only triggers a subtle word glint — never beat shake, chroma or edge flash (reserved strictly for kicks!)
     if(S.low||!S.playing||S.clockMode)return;
-    const R=S.react??.6,bm=S.beatMode||'punch';
     if(S.cur&&S.cur.hot&&S.cur.hot.el){
       const el=S.cur.hot.el;el.classList.add('glint');
-      setTimeout(()=>el.classList.remove('glint'),95);
-    }
-    if(bm==='strobe'||bm==='hyper'||bm==='rave'){
-      this.setChroma((2.2+3.6*s)*Math.max(.45,R),105);
-      try{VEC.spawnSpark(rnd(260,1660),rnd(180,900),rnd(14,28),'diamond')}catch(e){}
-    }
-    if((S.lightMode==='edge'||S.lightMode==='flare')&&s>.55){
-      try{if(typeof LIGHTFX!=='undefined')LIGHTFX.pulseEdge(.26+.34*s)}catch(e){}
+      setTimeout(()=>el.classList.remove('glint'),80);
     }
   },
   drop(now){
