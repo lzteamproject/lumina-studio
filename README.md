@@ -15,6 +15,11 @@ Transforme o **Windows 11** em uma experiência **Material You 3 (Monet)** compl
 > - **Versão testada:** desenvolvido e testado exclusivamente no **Windows 11 26H2 (Build `26300.10248`)**.
 > - **Outras versões do Windows 11** (como 22H2, 23H2, 24H2 ou 25H2) **não foram testadas oficialmente** — alguns estilos visuais do Windhawk ou elementos da interface podem se comportar de forma diferente. O instalador cria automaticamente um **Ponto de Restauração do Windows** e backup antes de aplicar qualquer alteração.
 
+> [!NOTE]
+> **💬 Transparência sobre o Projeto**
+> O **Lumina Studio** foi criado no *freestyle*, sem a pretensão de ser um software comercial ou algo grandioso — nasceu com carinho de um usuário que curte customizar o Windows 11 e decidiu compartilhar seu setup completo com a comunidade.  
+> Este projeto também conta com o auxílio de **agentes de IA** em seu desenvolvimento, automações e organização, sempre testado e refinado na prática no dia a dia. Sugestões, feedbacks construtivos e contribuições são muito bem-vindos!
+
 ---
 
 ## 📸 Capturas de Tela
