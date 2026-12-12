@@ -448,11 +448,12 @@ function Get-Seed {
                 <WrapPanel x:Name="KineticPalList"/>
                 <TextBlock Text="Reação ao beat / Grain / Shake" FontSize="12.5" FontWeight="SemiBold" Margin="2,6,0,6" Foreground="{DynamicResource OnSurfaceVar}"/>
                 <WrapPanel x:Name="KineticFxList"/>
-                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                  <Button x:Name="BtnKineticBg" Style="{StaticResource Pill}" Content="Trocar fundo (auto 3440×1440)" Margin="0,0,8,0"/>
-                  <Button x:Name="BtnKineticPng" Style="{StaticResource PillTonal}" Content="Trocar personagem PNG" Margin="0,0,8,0"/>
-                  <Button x:Name="BtnOpenLiveCaptions" Style="{StaticResource PillTonal}" Content="Legendas ao Vivo"/>
-                </StackPanel>
+                <WrapPanel Margin="0,8,0,0">
+                  <Button x:Name="BtnPulseAllSettings" Style="{StaticResource Pill}" Content="⚙ Todas as Configurações (16 seções)" Margin="0,0,8,6"/>
+                  <Button x:Name="BtnKineticBg" Style="{StaticResource PillTonal}" Content="Trocar fundo (auto 3440×1440)" Margin="0,0,8,6"/>
+                  <Button x:Name="BtnKineticPng" Style="{StaticResource PillTonal}" Content="Trocar personagem PNG" Margin="0,0,8,6"/>
+                  <Button x:Name="BtnOpenLiveCaptions" Style="{StaticResource PillTonal}" Content="Legendas ao Vivo" Margin="0,0,0,6"/>
+                </WrapPanel>
                 <CheckBox x:Name="SwAutoLyricsCC" Style="{StaticResource Switch}" Margin="0,10,0,0"
                           Content="Captura automática de letras (Closed Captions)"
                           Tag="Tenta gerar legendas sincronizadas (YouTube CC + Auto-CC) em músicas sem letra"/>
@@ -738,6 +739,30 @@ function Get-Seed {
                 <Button x:Name="BtnFxReset" Style="{StaticResource PillTonal}" Content="Resetar Flat" Margin="0,0,8,4"/>
                 <Button x:Name="BtnFxApply" Style="{StaticResource Pill}" Content="Aplicar Áudio FX agora" Margin="0,0,0,4"/>
               </WrapPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- Áudio Espacial, Surround 7.1 & Plugins de Qualidade -->
+          <Border CornerRadius="24" Background="{DynamicResource SurfaceHigh}" Padding="18,14" Margin="0,0,0,12">
+            <StackPanel>
+              <TextBlock Text="Áudio Espacial, Surround 7.1 &amp; Plugins de Qualidade" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
+              <TextBlock Text="Perfis espaciais 100% balanceados (L+R) em tempo real e plugins dedicados para máxima fidelidade sonora" FontSize="12.5" Margin="0,2,0,10" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap"/>
+              <TextBlock Text="Modo Espacial / Surround Virtual (Equalizer APO)" FontSize="13.5" FontWeight="SemiBold" Margin="2,2,0,8" Foreground="{DynamicResource OnSurface}"/>
+              <WrapPanel x:Name="SpatialModeList" Margin="0,0,0,6"/>
+              <TextBlock x:Name="TxtSpatialDesc" Text="Estéreo puro balanceado — escolha um perfil espacial acima para expandir o palco sonoro." FontSize="12" Margin="2,0,0,12" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap"/>
+
+              <TextBlock Text="Plugins e Motores de Qualidade de Áudio (1 clique)" FontSize="13.5" FontWeight="SemiBold" Margin="2,2,0,8" Foreground="{DynamicResource OnSurface}"/>
+              <WrapPanel Margin="0,0,0,6">
+                <Button x:Name="BtnPlgWinSpatial" Style="{StaticResource Pill}" Content="Som Espacial Windows 11" Margin="0,0,8,8"/>
+                <Button x:Name="BtnPlgHeSuVi" Style="{StaticResource PillTonal}" Content="HeSuVi 7.1 HRTF (APO)" Margin="0,0,8,8"/>
+                <Button x:Name="BtnPlgFxSound" Style="{StaticResource PillTonal}" Content="FxSound Enhancer (winget)" Margin="0,0,8,8"/>
+                <Button x:Name="BtnPlgPeace" Style="{StaticResource PillTonal}" Content="Peace EQ (APO)" Margin="0,0,8,8"/>
+                <Button x:Name="BtnPlgDolby" Style="{StaticResource PillTonal}" Content="Dolby Access (Store)" Margin="0,0,8,8"/>
+                <Button x:Name="BtnPlgDts" Style="{StaticResource PillTonal}" Content="DTS Sound Unbound (Store)" Margin="0,0,8,8"/>
+              </WrapPanel>
+              <Border CornerRadius="14" Background="{DynamicResource Surface}" Padding="12,8" Margin="0,2,0,0">
+                <TextBlock Text="✦ Em breve: suporte integrado a Modificador de Voz (Voice Changer) — por enquanto focado em qualidade de áudio, espacialidade e Surround 7.1." FontSize="11.5" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap"/>
+              </Border>
             </StackPanel>
           </Border>
         </StackPanel>
@@ -1253,35 +1278,56 @@ function Get-Seed {
       <!-- Sobre o Lumina Studio (Estilo HyperOS 4: Hero animado + Hardware Bento + Atualizações & Dependências) -->
       <ScrollViewer x:Name="PageDeps" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
         <StackPanel Margin="0,0,6,0">
-          <!-- HyperOS 4 Hero Banner Integrado ao Fundo (Sem card sólido — aurora fluida misturada ao fundo) -->
-          <Border x:Name="HyperHeroCard" CornerRadius="28" Background="Transparent" BorderThickness="0" Height="224" Margin="0,0,0,10" ClipToBounds="True" Cursor="Hand">
+          <!-- HyperOS 4 Hero Banner Integrado ao Fundo (Fade suave nas bordas + bolinhas degradê respirando) -->
+          <Border x:Name="HyperHeroCard" CornerRadius="28" Background="Transparent" BorderThickness="0" Height="232" Margin="0,0,0,10" ClipToBounds="True" Cursor="Hand">
             <Grid>
-              <!-- Camada de Aurora Animada (RadialGradient suave acelerado por hardware — 0% travamento) -->
+              <!-- Camada de Aurora Animada com OpacityMask em fade radial suave (dissolve perfeitamente no fundo) -->
               <Canvas IsHitTestVisible="False">
-                <Ellipse x:Name="HyperOrb1" Width="360" Height="360" Canvas.Left="-40" Canvas.Top="-110" Opacity="0.36">
+                <Canvas.OpacityMask>
+                  <RadialGradientBrush Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.54" RadiusY="0.58">
+                    <GradientStop Color="#FFFFFFFF" Offset="0.0"/>
+                    <GradientStop Color="#E8FFFFFF" Offset="0.52"/>
+                    <GradientStop Color="#66FFFFFF" Offset="0.78"/>
+                    <GradientStop Color="#00FFFFFF" Offset="1.0"/>
+                  </RadialGradientBrush>
+                </Canvas.OpacityMask>
+                <Ellipse x:Name="HyperOrb1" Width="380" Height="380" Canvas.Left="-40" Canvas.Top="-110" Opacity="0.34">
                   <Ellipse.Fill>
                     <RadialGradientBrush>
-                      <GradientStop Color="#CC9EB8FF" Offset="0"/>
-                      <GradientStop Color="#447C5CFF" Offset="0.45"/>
-                      <GradientStop Color="#00000000" Offset="1"/>
+                      <GradientStop Color="#DD7CE8FF" Offset="0.0"/>
+                      <GradientStop Color="#887C6BFF" Offset="0.38"/>
+                      <GradientStop Color="#285842CC" Offset="0.72"/>
+                      <GradientStop Color="#00000000" Offset="1.0"/>
                     </RadialGradientBrush>
                   </Ellipse.Fill>
                 </Ellipse>
-                <Ellipse x:Name="HyperOrb2" Width="320" Height="320" Canvas.Left="420" Canvas.Top="20" Opacity="0.32">
+                <Ellipse x:Name="HyperOrb2" Width="350" Height="350" Canvas.Left="420" Canvas.Top="10" Opacity="0.30">
                   <Ellipse.Fill>
                     <RadialGradientBrush>
-                      <GradientStop Color="#CCB88CFF" Offset="0"/>
-                      <GradientStop Color="#445C8AFF" Offset="0.5"/>
-                      <GradientStop Color="#00000000" Offset="1"/>
+                      <GradientStop Color="#DDE08CFF" Offset="0.0"/>
+                      <GradientStop Color="#88985CFF" Offset="0.40"/>
+                      <GradientStop Color="#284A78FF" Offset="0.74"/>
+                      <GradientStop Color="#00000000" Offset="1.0"/>
                     </RadialGradientBrush>
                   </Ellipse.Fill>
                 </Ellipse>
-                <Ellipse x:Name="HyperOrb3" Width="260" Height="260" Canvas.Left="200" Canvas.Top="-80" Opacity="0.26">
+                <Ellipse x:Name="HyperOrb3" Width="290" Height="290" Canvas.Left="200" Canvas.Top="-75" Opacity="0.26">
                   <Ellipse.Fill>
                     <RadialGradientBrush>
-                      <GradientStop Color="#CC7CD4FF" Offset="0"/>
-                      <GradientStop Color="#339E7CFF" Offset="0.5"/>
-                      <GradientStop Color="#00000000" Offset="1"/>
+                      <GradientStop Color="#DD68F0D8" Offset="0.0"/>
+                      <GradientStop Color="#776EB8FF" Offset="0.42"/>
+                      <GradientStop Color="#228C6BFF" Offset="0.75"/>
+                      <GradientStop Color="#00000000" Offset="1.0"/>
+                    </RadialGradientBrush>
+                  </Ellipse.Fill>
+                </Ellipse>
+                <Ellipse x:Name="HyperOrb4" Width="260" Height="260" Canvas.Left="280" Canvas.Top="40" Opacity="0.22">
+                  <Ellipse.Fill>
+                    <RadialGradientBrush>
+                      <GradientStop Color="#DDFF8ED4" Offset="0.0"/>
+                      <GradientStop Color="#77A67CFF" Offset="0.44"/>
+                      <GradientStop Color="#205C92FF" Offset="0.76"/>
+                      <GradientStop Color="#00000000" Offset="1.0"/>
                     </RadialGradientBrush>
                   </Ellipse.Fill>
                 </Ellipse>
@@ -1548,6 +1594,15 @@ function On-Pick($tag) {
                 $fx.surround = [int]$pr.surround; $fx.tube = [int]$pr.tube; $fx.preamp = [double]$pr.preamp; $fx.ativo = $true
                 Save-AudioFxState $fx; Update-AudioTab; Show-ContextPreview 'audio'
                 Set-Status "Preset Áudio FX '$($pr.nome)' aplicado!"
+            }
+        }
+        'fxspatial' {
+            $sp = $script:SpatialModes[$tag.mode]
+            if ($sp) {
+                $fx = Get-AudioFxState
+                $fx.spatialMode = $tag.mode; $fx.ativo = $true
+                Save-AudioFxState $fx; Update-AudioTab; Show-ContextPreview 'audio'
+                Set-Status "Modo Espacial '$($sp.nome)' aplicado (L+R balanceado)!"
             }
         }
         'carestart' {
@@ -2821,6 +2876,15 @@ function Update-AudioTab {
     foreach ($pk in $script:AudioFxPresets.Keys) {
         [void]$ui.AudioPresetList.Children.Add((New-Chip $script:AudioFxPresets[$pk].nome ($fx.preset -eq $pk) @{ kind = 'fxpreset'; preset = $pk }))
     }
+
+    $ui.SpatialModeList.Children.Clear()
+    $curSp = if ($fx.spatialMode) { "$($fx.spatialMode)" } else { 'off' }
+    foreach ($sk in $script:SpatialModes.Keys) {
+        [void]$ui.SpatialModeList.Children.Add((New-Chip $script:SpatialModes[$sk].nome ($curSp -eq $sk) @{ kind = 'fxspatial'; mode = $sk }))
+    }
+    if ($script:SpatialModes[$curSp]) {
+        $ui.TxtSpatialDesc.Text = "$($script:SpatialModes[$curSp].nome) — $($script:SpatialModes[$curSp].desc)"
+    }
 }
 
 $ui.SlFxBass.Add_ValueChanged({ if (-not $script:fxUpdating) { $ui.TxtFxBass.Text = "+$([math]::Round($this.Value,1)) dB"; Show-ContextPreview 'audio' } })
@@ -2867,6 +2931,296 @@ $ui.BtnOpenEqApoCfg.Add_Click({
 $ui.BtnOpenDts.Add_Click({ Start-Process 'explorer.exe' -ArgumentList 'shell:AppsFolder\DTSInc.DTSCustomforAsus_t5j2fzbtdg37r!App' })
 $ui.BtnOpenRealtek.Add_Click({ Start-Process 'explorer.exe' -ArgumentList 'shell:AppsFolder\RealtekSemiconductorCorp.RealtekAudioControl_dt26b99r8h8gj!App' })
 $ui.BtnOpenSpatial.Add_Click({ Start-Process 'ms-settings:sound' })
+
+$ui.BtnPlgWinSpatial.Add_Click({ Set-Status (Invoke-AudioPluginAction 'win_spatial') })
+$ui.BtnPlgHeSuVi.Add_Click({ Set-Status (Invoke-AudioPluginAction 'hesuvi') })
+$ui.BtnPlgFxSound.Add_Click({ Set-Status (Invoke-AudioPluginAction 'fxsound') })
+$ui.BtnPlgPeace.Add_Click({ Set-Status (Invoke-AudioPluginAction 'peace') })
+$ui.BtnPlgDolby.Add_Click({ Set-Status (Invoke-AudioPluginAction 'dolby_access') })
+$ui.BtnPlgDts.Add_Click({ Set-Status (Invoke-AudioPluginAction 'dts_unbound') })
+
+# ---------------- Editor Completo PulseLyrics (16 Seções do Wallpaper Engine) ----------------
+$script:pulseEd = @{}
+function Show-PulseLyricsAllSettingsDialog {
+    $weCfgPath = Get-WEConfigPath
+    $weDir = if ($weCfgPath) { Split-Path $weCfgPath } else { 'C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine' }
+    $projPath = Join-Path $weDir 'projects\myprojects\kinetic_lyrics_ytm\project.json'
+    if (-not (Test-Path $projPath)) {
+        Set-Status 'project.json do PulseLyrics não encontrado na pasta do Wallpaper Engine.'
+        return
+    }
+    try { $proj = Get-Content -Raw $projPath -Encoding UTF8 | ConvertFrom-Json } catch { Set-Status 'Erro ao ler project.json do PulseLyrics.'; return }
+
+    # Carrega valores atuais salvos no config.json do Wallpaper Engine (se houver)
+    $savedVals = @{}
+    if ($weCfgPath -and (Test-Path $weCfgPath)) {
+        try {
+            $wec = Get-Content -Raw $weCfgPath -Encoding UTF8 | ConvertFrom-Json
+            foreach ($uProp in $wec.PSObject.Properties) {
+                $up = $uProp.Value.general.userproperties
+                if ($up) {
+                    foreach ($wpKey in $up.PSObject.Properties) {
+                        if ($wpKey.Name -like '*kinetic_lyrics_ytm*') {
+                            foreach ($kv in $wpKey.Value.PSObject.Properties) {
+                                $savedVals[$kv.Name] = $kv.Value.value
+                            }
+                        }
+                    }
+                }
+            }
+        } catch {}
+    }
+
+    # Agrupa todas as propriedades pelas 16 seções (type == 'group' ordenadas por 'order')
+    $orderedProps = @($proj.general.properties.PSObject.Properties | Sort-Object { [int]$_.Value.order })
+    $groups = New-Object System.Collections.Generic.List[object]
+    $curGrp = [pscustomobject]@{ id = 'g_general'; title = 'Geral & Perfil'; items = (New-Object System.Collections.Generic.List[object]) }
+    foreach ($p in $orderedProps) {
+        $v = $p.Value
+        if ($p.Name -eq 'schemecolor') { continue }
+        if ($v.type -eq 'group') {
+            if ($curGrp.items.Count -gt 0) { $groups.Add($curGrp) }
+            $curGrp = [pscustomobject]@{ id = $p.Name; title = "$($v.text)"; items = (New-Object System.Collections.Generic.List[object]) }
+        } else {
+            $curVal = if ($savedVals.ContainsKey($p.Name)) { $savedVals[$p.Name] } else { $v.value }
+            $curGrp.items.Add([pscustomobject]@{ name = $p.Name; def = $v; val = $curVal })
+        }
+    }
+    if ($curGrp.items.Count -gt 0) { $groups.Add($curGrp) }
+
+    $dlg = New-Object Windows.Window
+    $dlg.Title = 'PulseLyrics — Todas as Configurações (16 Seções)'
+    $dlg.Width = 940; $dlg.Height = 650; $dlg.MinWidth = 760; $dlg.MinHeight = 520
+    $dlg.WindowStartupLocation = 'CenterOwner'; $dlg.Owner = $win
+    $dlg.Background = $win.Resources['Bg']; $dlg.Foreground = $win.Resources['OnSurface']
+    $dlg.FontFamily = New-Object Windows.Media.FontFamily 'Segoe UI Variable Text, Segoe UI'
+
+    $root = New-Object Windows.Controls.Grid; $root.Margin = Th '16,14,16,14'
+    [void]$root.RowDefinitions.Add((New-Object Windows.Controls.RowDefinition -Property @{ Height = 'Auto' }))
+    [void]$root.RowDefinitions.Add((New-Object Windows.Controls.RowDefinition -Property @{ Height = '*' }))
+    [void]$root.RowDefinitions.Add((New-Object Windows.Controls.RowDefinition -Property @{ Height = 'Auto' }))
+
+    # Cabeçalho + busca
+    $hdr = New-Object Windows.Controls.Grid; $hdr.Margin = Th '0,0,0,12'
+    [void]$hdr.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = '*' }))
+    [void]$hdr.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = 260 }))
+    $hStack = New-Object Windows.Controls.StackPanel
+    $hTitle = New-Object Windows.Controls.TextBlock; $hTitle.Text = 'Estúdio PulseLyrics — Configurações Completas'; $hTitle.FontSize = 18; $hTitle.FontWeight = 'SemiBold'; $hTitle.Foreground = $win.Resources['Primary']
+    $hSub   = New-Object Windows.Controls.TextBlock; $hSub.Text = 'Todas as 16 categorias do Wallpaper Engine aplicadas ao vivo no papel de parede'; $hSub.FontSize = 12; $hSub.Foreground = $win.Resources['OnSurfaceVar']
+    [void]$hStack.Children.Add($hTitle); [void]$hStack.Children.Add($hSub)
+    [Windows.Controls.Grid]::SetColumn($hStack, 0); [void]$hdr.Children.Add($hStack)
+
+    $tbSearch = New-Object Windows.Controls.TextBox
+    $tbSearch.Height = 32; $tbSearch.Padding = Th '10,5,10,5'; $tbSearch.VerticalAlignment = 'Center'
+    $tbSearch.Background = $win.Resources['SurfaceHigh']; $tbSearch.Foreground = $win.Resources['OnSurface']; $tbSearch.BorderBrush = $win.Resources['Outline']
+    $tbSearch.Tag = 'Filtrar configuração…'
+    [Windows.Controls.Grid]::SetColumn($tbSearch, 1); [void]$hdr.Children.Add($tbSearch)
+    [Windows.Controls.Grid]::SetRow($hdr, 0); [void]$root.Children.Add($hdr)
+
+    # Corpo: 16 seções à esquerda + propriedades à direita
+    $body = New-Object Windows.Controls.Grid
+    [void]$body.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = 265 }))
+    [void]$body.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = 12 }))
+    [void]$body.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = '*' }))
+
+    $leftBorder = New-Object Windows.Controls.Border; $leftBorder.CornerRadius = [Windows.CornerRadius]::new(18); $leftBorder.Background = $win.Resources['SurfaceHigh']; $leftBorder.Padding = Th '8,8,8,8'
+    $leftScroll = New-Object Windows.Controls.ScrollViewer; $leftScroll.VerticalScrollBarVisibility = 'Auto'
+    $leftPanel  = New-Object Windows.Controls.StackPanel
+    $leftScroll.Content = $leftPanel; $leftBorder.Child = $leftScroll
+    [Windows.Controls.Grid]::SetColumn($leftBorder, 0); [void]$body.Children.Add($leftBorder)
+
+    $rightBorder = New-Object Windows.Controls.Border; $rightBorder.CornerRadius = [Windows.CornerRadius]::new(18); $rightBorder.Background = $win.Resources['SurfaceHigh']; $rightBorder.Padding = Th '16,14,16,14'
+    $rightScroll = New-Object Windows.Controls.ScrollViewer; $rightScroll.VerticalScrollBarVisibility = 'Auto'
+    $rightPanel  = New-Object Windows.Controls.StackPanel
+    $rightScroll.Content = $rightPanel; $rightBorder.Child = $rightScroll
+    [Windows.Controls.Grid]::SetColumn($rightBorder, 2); [void]$body.Children.Add($rightBorder)
+    [Windows.Controls.Grid]::SetRow($body, 1); [void]$root.Children.Add($body)
+
+    # Rodapé
+    $ftr = New-Object Windows.Controls.Grid; $ftr.Margin = Th '0,12,0,0'
+    $lblSt = New-Object Windows.Controls.TextBlock; $lblSt.Text = 'Alterações são aplicadas instantaneamente ao papel de parede.'; $lblSt.FontSize = 12; $lblSt.Foreground = $win.Resources['OnSurfaceVar']; $lblSt.VerticalAlignment = 'Center'
+    $btnClose = New-Object Windows.Controls.Button; $btnClose.Content = 'Fechar'; $btnClose.Style = $win.Resources['Pill']; $btnClose.HorizontalAlignment = 'Right'
+    [void]$ftr.Children.Add($lblSt); [void]$ftr.Children.Add($btnClose)
+    [Windows.Controls.Grid]::SetRow($ftr, 2); [void]$root.Children.Add($ftr)
+
+    $dlg.Content = $root
+
+    $script:pulseEd = @{
+        dlg        = $dlg
+        groups     = $groups
+        leftPanel  = $leftPanel
+        rightPanel = $rightPanel
+        lblSt      = $lblSt
+        tbSearch   = $tbSearch
+        activeIdx  = 0
+        navBtns    = @()
+    }
+
+    function Render-PulseEdSection([int]$idx, [string]$filter = '') {
+        $ed = $script:pulseEd
+        $ed.activeIdx = $idx
+        for ($i = 0; $i -lt $ed.navBtns.Count; $i++) {
+            $b = $ed.navBtns[$i]
+            if ($i -eq $idx -and [string]::IsNullOrWhiteSpace($filter)) {
+                $b.Background = $win.Resources['PrimaryContainer']
+                $b.Foreground = $win.Resources['OnPrimaryContainer']
+            } else {
+                $b.Background = [Windows.Media.Brushes]::Transparent
+                $b.Foreground = $win.Resources['OnSurface']
+            }
+        }
+        $rp = $ed.rightPanel; $rp.Children.Clear()
+        $itemsToShow = New-Object System.Collections.Generic.List[object]
+        if (-not [string]::IsNullOrWhiteSpace($filter)) {
+            $secTitle = "Resultados da busca: '$filter'"
+            foreach ($g in $ed.groups) {
+                foreach ($it in $g.items) {
+                    if ($it.def.text -like "*$filter*" -or $it.name -like "*$filter*" -or $g.title -like "*$filter*") { $itemsToShow.Add($it) }
+                }
+            }
+        } else {
+            $g = $ed.groups[$idx]
+            $secTitle = "$($g.title) ($($g.items.Count) opções)"
+            foreach ($it in $g.items) { $itemsToShow.Add($it) }
+        }
+        $tHdr = New-Object Windows.Controls.TextBlock; $tHdr.Text = $secTitle; $tHdr.FontSize = 15.5; $tHdr.FontWeight = 'SemiBold'; $tHdr.Foreground = $win.Resources['Primary']; $tHdr.Margin = Th '0,0,0,12'
+        [void]$rp.Children.Add($tHdr)
+
+        foreach ($it in $itemsToShow) {
+            $row = New-Object Windows.Controls.Border; $row.CornerRadius = [Windows.CornerRadius]::new(14); $row.Background = $win.Resources['Surface']; $row.Padding = Th '12,10,12,10'; $row.Margin = Th '0,0,0,8'
+            $rg = New-Object Windows.Controls.Grid
+            [void]$rg.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = '*' }))
+            [void]$rg.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = 240 }))
+
+            $lblWrap = New-Object Windows.Controls.StackPanel; $lblWrap.VerticalAlignment = 'Center'; $lblWrap.Margin = Th '0,0,10,0'
+            $l1 = New-Object Windows.Controls.TextBlock; $l1.Text = "$($it.def.text)"; $l1.FontSize = 13; $l1.FontWeight = 'SemiBold'; $l1.Foreground = $win.Resources['OnSurface']; $l1.TextWrapping = 'Wrap'
+            $l2 = New-Object Windows.Controls.TextBlock; $l2.Text = "$($it.name) · $($it.def.type)"; $l2.FontSize = 10.5; $l2.Foreground = $win.Resources['OnSurfaceVar']
+            [void]$lblWrap.Children.Add($l1); [void]$lblWrap.Children.Add($l2)
+            [Windows.Controls.Grid]::SetColumn($lblWrap, 0); [void]$rg.Children.Add($lblWrap)
+
+            $tp = "$($it.def.type)"
+            switch ($tp) {
+                'bool' {
+                    $cb = New-Object Windows.Controls.CheckBox; $cb.IsChecked = [bool]$it.val; $cb.HorizontalAlignment = 'Right'; $cb.VerticalAlignment = 'Center'
+                    $cb.Content = if ([bool]$it.val) { 'Ativado' } else { 'Desativado' }; $cb.Foreground = $win.Resources['OnSurface']
+                    $cb.Tag = $it
+                    $cb.Add_Click({
+                        $item = $this.Tag; $nv = [bool]$this.IsChecked
+                        $item.val = $nv; $this.Content = if ($nv) { 'Ativado' } else { 'Desativado' }
+                        [void](Send-KineticLiveConfig @{ $item.name = $nv })
+                        $script:pulseEd.lblSt.Text = "Aplicado: $($item.def.text) = $nv"
+                    })
+                    [Windows.Controls.Grid]::SetColumn($cb, 1); [void]$rg.Children.Add($cb)
+                }
+                'combo' {
+                    $cmb = New-Object Windows.Controls.ComboBox; $cmb.Height = 30; $cmb.VerticalAlignment = 'Center'; $cmb.Tag = $it
+                    $selIdx = 0; $ci = 0
+                    foreach ($opt in @($it.def.options)) {
+                        $cbi = New-Object Windows.Controls.ComboBoxItem; $cbi.Content = "$($opt.label)"; $cbi.Tag = "$($opt.value)"
+                        [void]$cmb.Items.Add($cbi)
+                        if ("$($opt.value)" -eq "$($it.val)") { $selIdx = $ci }
+                        $ci++
+                    }
+                    if ($cmb.Items.Count -gt 0) { $cmb.SelectedIndex = $selIdx }
+                    $cmb.Add_SelectionChanged({
+                        if (-not $this.IsLoaded) { return }
+                        $item = $this.Tag; $si = $this.SelectedItem
+                        if ($si) {
+                            $nv = "$($si.Tag)"; $item.val = $nv
+                            [void](Send-KineticLiveConfig @{ $item.name = $nv })
+                            $script:pulseEd.lblSt.Text = "Aplicado: $($item.def.text) = $($si.Content)"
+                        }
+                    })
+                    [Windows.Controls.Grid]::SetColumn($cmb, 1); [void]$rg.Children.Add($cmb)
+                }
+                'slider' {
+                    $sp = New-Object Windows.Controls.Grid; $sp.VerticalAlignment = 'Center'
+                    [void]$sp.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = '*' }))
+                    [void]$sp.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = 48 }))
+                    $sl = New-Object Windows.Controls.Slider; $sl.Minimum = [double]$it.def.min; $sl.Maximum = [double]$it.def.max; $sl.Value = [double]$it.val; $sl.VerticalAlignment = 'Center'
+                    $step = if ($it.def.step) { [double]$it.def.step } elseif (([double]$it.def.max - [double]$it.def.min) -le 5) { 0.05 } else { 1.0 }
+                    $sl.TickFrequency = $step; $sl.IsSnapToTickEnabled = $true
+                    $vl = New-Object Windows.Controls.TextBlock; $vl.Text = "$([math]::Round([double]$it.val,2))"; $vl.HorizontalAlignment = 'Right'; $vl.VerticalAlignment = 'Center'; $vl.Foreground = $win.Resources['Primary']; $vl.FontSize = 12
+                    $sl.Tag = @{ item = $it; lbl = $vl }
+                    $sl.Add_ValueChanged({
+                        $info = $this.Tag; $nv = [math]::Round([double]$this.Value, 2)
+                        $info.lbl.Text = "$nv"
+                    })
+                    $sl.Add_PreviewMouseLeftButtonUp({
+                        $info = $this.Tag; $item = $info.item; $nv = [math]::Round([double]$this.Value, 2)
+                        $item.val = $nv
+                        [void](Send-KineticLiveConfig @{ $item.name = $nv })
+                        $script:pulseEd.lblSt.Text = "Aplicado: $($item.def.text) = $nv"
+                    })
+                    [Windows.Controls.Grid]::SetColumn($sl, 0); [void]$sp.Children.Add($sl)
+                    [Windows.Controls.Grid]::SetColumn($vl, 1); [void]$sp.Children.Add($vl)
+                    [Windows.Controls.Grid]::SetColumn($sp, 1); [void]$rg.Children.Add($sp)
+                }
+                'file' {
+                    $fp = New-Object Windows.Controls.Grid; $fp.VerticalAlignment = 'Center'
+                    [void]$fp.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = '*' }))
+                    [void]$fp.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = 'Auto' }))
+                    $tb = New-Object Windows.Controls.TextBox; $tb.Text = "$($it.val)"; $tb.Height = 28; $tb.VerticalContentAlignment = 'Center'; $tb.Background = $win.Resources['SurfaceHigh']; $tb.Foreground = $win.Resources['OnSurface']; $tb.BorderBrush = $win.Resources['Outline']
+                    $bt = New-Object Windows.Controls.Button; $bt.Content = '…'; $bt.Padding = Th '10,2,10,2'; $bt.Margin = Th '6,0,0,0'; $bt.Style = $win.Resources['PillTonal']; $bt.Tag = @{ item = $it; tb = $tb }
+                    $bt.Add_Click({
+                        $info = $this.Tag; $item = $info.item
+                        $ofd = New-Object System.Windows.Forms.OpenFileDialog; $ofd.Filter = 'Imagens/Vídeos|*.png;*.jpg;*.jpeg;*.webp;*.gif;*.mp4;*.webm|Todos|*.*'
+                        if ($ofd.ShowDialog() -eq 'OK') {
+                            $info.tb.Text = $ofd.FileName; $item.val = $ofd.FileName
+                            [void](Send-KineticLiveConfig @{ $item.name = $ofd.FileName })
+                            $script:pulseEd.lblSt.Text = "Aplicado: $($item.def.text)"
+                        }
+                    })
+                    [Windows.Controls.Grid]::SetColumn($tb, 0); [void]$fp.Children.Add($tb)
+                    [Windows.Controls.Grid]::SetColumn($bt, 1); [void]$fp.Children.Add($bt)
+                    [Windows.Controls.Grid]::SetColumn($fp, 1); [void]$rg.Children.Add($fp)
+                }
+                default {
+                    $tpG = New-Object Windows.Controls.Grid; $tpG.VerticalAlignment = 'Center'
+                    [void]$tpG.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = '*' }))
+                    [void]$tpG.ColumnDefinitions.Add((New-Object Windows.Controls.ColumnDefinition -Property @{ Width = 'Auto' }))
+                    $tb = New-Object Windows.Controls.TextBox; $tb.Text = "$($it.val)"; $tb.Height = 28; $tb.VerticalContentAlignment = 'Center'; $tb.Background = $win.Resources['SurfaceHigh']; $tb.Foreground = $win.Resources['OnSurface']; $tb.BorderBrush = $win.Resources['Outline']
+                    $bt = New-Object Windows.Controls.Button; $bt.Content = 'OK'; $bt.Padding = Th '10,2,10,2'; $bt.Margin = Th '6,0,0,0'; $bt.Style = $win.Resources['PillTonal']; $bt.Tag = @{ item = $it; tb = $tb }
+                    $bt.Add_Click({
+                        $info = $this.Tag; $item = $info.item; $nv = $info.tb.Text
+                        $item.val = $nv
+                        [void](Send-KineticLiveConfig @{ $item.name = $nv })
+                        $script:pulseEd.lblSt.Text = "Aplicado: $($item.def.text) = $nv"
+                    })
+                    [Windows.Controls.Grid]::SetColumn($tb, 0); [void]$tpG.Children.Add($tb)
+                    [Windows.Controls.Grid]::SetColumn($bt, 1); [void]$tpG.Children.Add($bt)
+                    [Windows.Controls.Grid]::SetColumn($tpG, 1); [void]$rg.Children.Add($tpG)
+                }
+            }
+            $row.Child = $rg
+            [void]$rp.Children.Add($row)
+        }
+    }
+
+    $btns = New-Object System.Collections.Generic.List[object]
+    for ($gi = 0; $gi -lt $groups.Count; $gi++) {
+        $g = $groups[$gi]
+        $nb = New-Object Windows.Controls.Button
+        $nb.Content = "$($g.title) ($($g.items.Count))"
+        $nb.HorizontalContentAlignment = 'Left'; $nb.Padding = Th '12,8,10,8'; $nb.Margin = Th '0,0,0,4'
+        $nb.BorderThickness = Th '0'; $nb.FontSize = 12.5; $nb.Cursor = 'Hand'
+        $nb.Background = [Windows.Media.Brushes]::Transparent; $nb.Foreground = $win.Resources['OnSurface']
+        $nb.Tag = $gi
+        $nb.Add_Click({
+            $script:pulseEd.tbSearch.Text = ''
+            Render-PulseEdSection ([int]$this.Tag) ''
+        })
+        [void]$leftPanel.Children.Add($nb)
+        $btns.Add($nb)
+    }
+    $script:pulseEd.navBtns = $btns.ToArray()
+    $tbSearch.Add_TextChanged({ Render-PulseEdSection $script:pulseEd.activeIdx $this.Text })
+    $btnClose.Add_Click({ $script:pulseEd.dlg.Close() })
+
+    Render-PulseEdSection 0 ''
+    [void]$dlg.ShowDialog()
+}
+$ui.BtnPulseAllSettings.Add_Click({ Show-PulseLyricsAllSettingsDialog })
 
 # ---------------- Assistência do Dispositivo (TODAS as funções do Microsoft PC Manager) ----------------
 function Set-CareBusy([bool]$busy, [string]$msg = '') {
@@ -3789,12 +4143,23 @@ $script:hyperTimer.Add_Tick({
         $t = [double]$script:hyperPhase
         $aw = [double]$ui.HyperHeroCard.ActualWidth
         $w = if ($aw -gt 520.0) { $aw } else { 520.0 }
-        [Windows.Controls.Canvas]::SetLeft($ui.HyperOrb1, [double](($w * 0.10) + 70.0 * [Math]::Cos($t)))
-        [Windows.Controls.Canvas]::SetTop($ui.HyperOrb1,  [double](-95.0 + 30.0 * [Math]::Sin($t * 0.8)))
-        [Windows.Controls.Canvas]::SetLeft($ui.HyperOrb2, [double](($w * 0.58) + 80.0 * [Math]::Sin($t * 0.9)))
-        [Windows.Controls.Canvas]::SetTop($ui.HyperOrb2,  [double](10.0 + 32.0 * [Math]::Cos($t * 0.7)))
-        [Windows.Controls.Canvas]::SetLeft($ui.HyperOrb3, [double](($w * 0.34) + 55.0 * [Math]::Cos($t * 1.2)))
-        [Windows.Controls.Canvas]::SetTop($ui.HyperOrb3,  [double](-65.0 + 25.0 * [Math]::Sin($t * 1.1)))
+        [Windows.Controls.Canvas]::SetLeft($ui.HyperOrb1, [double](($w * 0.08) + 75.0 * [Math]::Cos($t)))
+        [Windows.Controls.Canvas]::SetTop($ui.HyperOrb1,  [double](-95.0 + 34.0 * [Math]::Sin($t * 0.8)))
+        $ui.HyperOrb1.Opacity = [double](0.24 + 0.16 * [Math]::Sin($t * 0.65))
+
+        [Windows.Controls.Canvas]::SetLeft($ui.HyperOrb2, [double](($w * 0.56) + 85.0 * [Math]::Sin($t * 0.85)))
+        [Windows.Controls.Canvas]::SetTop($ui.HyperOrb2,  [double](5.0 + 36.0 * [Math]::Cos($t * 0.7)))
+        $ui.HyperOrb2.Opacity = [double](0.22 + 0.16 * [Math]::Cos($t * 0.55 + 1.1))
+
+        [Windows.Controls.Canvas]::SetLeft($ui.HyperOrb3, [double](($w * 0.30) + 60.0 * [Math]::Cos($t * 1.1)))
+        [Windows.Controls.Canvas]::SetTop($ui.HyperOrb3,  [double](-70.0 + 28.0 * [Math]::Sin($t * 1.05)))
+        $ui.HyperOrb3.Opacity = [double](0.20 + 0.15 * [Math]::Sin($t * 0.80 + 2.3))
+
+        if ($ui.HyperOrb4) {
+            [Windows.Controls.Canvas]::SetLeft($ui.HyperOrb4, [double](($w * 0.42) + 70.0 * [Math]::Sin($t * 0.95 + 1.5)))
+            [Windows.Controls.Canvas]::SetTop($ui.HyperOrb4,  [double](25.0 + 30.0 * [Math]::Cos($t * 0.88 + 0.8)))
+            $ui.HyperOrb4.Opacity = [double](0.16 + 0.14 * [Math]::Cos($t * 0.72 + 3.4))
+        }
     } catch {}
 })
 

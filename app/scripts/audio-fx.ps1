@@ -16,6 +16,15 @@ $script:AudioFxPresets = [ordered]@{
     edm_phonk    = @{ nome = 'EDM / Phonk';          eq = @(5,6,3,0,-1,1,2,4,5,5);          bass = 6; clarity = 4; surround = 45; tube = 15; preamp = 0 }
 }
 
+$script:SpatialModes = [ordered]@{
+    off      = @{ nome = 'Desligado (Estéreo Puro)';   desc = 'Sem processamento espacial extra' }
+    wide     = @{ nome = 'Palco Amplo (Wide Stage)';   desc = 'Expande a ambiência e separação estéreo mantendo L+R balanceados' }
+    dolby3d  = @{ nome = 'Dolby Atmos 3D Virtual';     desc = 'Presença espacial aérea + profundidade cinematográfica 360°' }
+    dtsx     = @{ nome = 'DTS:X Surround 7.1';         desc = 'Imersão envolvente com foco em camadas espaciais e clareza' }
+    hall     = @{ nome = 'Sala de Concerto (Hall)';    desc = 'Calor acústico e reverberação suave de palco ao vivo' }
+    fps360   = @{ nome = 'Gaming 360° (Passos 7.1)';   desc = 'Realce direcional de passos, recargas e micro-detalhes em jogos' }
+}
+
 function Get-AudioFxEngineStatus {
     $hasEqApo = Test-Path (Join-Path $script:EqApoConfigDir 'config.txt')
     $hasChild = Test-Path 'HKLM:\SOFTWARE\EqualizerAPO\Child APOs'
@@ -33,15 +42,16 @@ function Get-AudioFxEngineStatus {
 
 function Get-DefaultAudioFxConfig {
     [ordered]@{
-        ativo    = $true
-        preset   = 'dolby_cinema'
-        eq       = @(3,4,2,0,-1,1,2,3,4,3)
-        bass     = 4.0
-        clarity  = 3.0
-        surround = 55
-        tube     = 15
-        preamp   = 0.0
-        antiClip = $true
+        ativo       = $true
+        preset      = 'dolby_cinema'
+        eq          = @(3,4,2,0,-1,1,2,3,4,3)
+        bass        = 4.0
+        clarity     = 3.0
+        surround    = 55
+        tube        = 15
+        preamp      = 0.0
+        antiClip    = $true
+        spatialMode = 'off'
     }
 }
 
@@ -108,6 +118,44 @@ function Apply-AudioFxDsp($fx) {
             $lines.Add(("Filter: ON PK Fc 2800 Hz Gain {0} dB Q 0.8" -f $sg1.ToString('0.0', $inv)))
             $lines.Add(("Filter: ON HSC Fc 10500 Hz Gain {0} dB Q 0.7" -f $sg2.ToString('0.0', $inv)))
         }
+
+        # 6) Modo de Áudio Espacial / Surround 7.1 Virtual (sempre Channel: all — 100% balanceado L+R)
+        $spMode = if ($fx.spatialMode) { "$($fx.spatialMode)" } else { 'off' }
+        if ($spMode -ne 'off') {
+            $lines.Add("# Áudio Espacial / Surround: $spMode")
+            $lines.Add("Channel: all")
+            switch ($spMode) {
+                'wide' {
+                    $lines.Add("Filter: ON PK Fc 180 Hz Gain 1.5 dB Q 0.9")
+                    $lines.Add("Filter: ON PK Fc 3200 Hz Gain 2.2 dB Q 0.85")
+                    $lines.Add("Filter: ON HSC Fc 11000 Hz Gain 2.8 dB Q 0.7")
+                }
+                'dolby3d' {
+                    $lines.Add("Filter: ON LSC Fc 65 Hz Gain 2.5 dB Q 0.71")
+                    $lines.Add("Filter: ON PK Fc 1600 Hz Gain 1.4 dB Q 1.0")
+                    $lines.Add("Filter: ON PK Fc 4800 Hz Gain 2.6 dB Q 0.9")
+                    $lines.Add("Filter: ON HSC Fc 12000 Hz Gain 3.4 dB Q 0.71")
+                }
+                'dtsx' {
+                    $lines.Add("Filter: ON LSC Fc 90 Hz Gain 2.0 dB Q 0.75")
+                    $lines.Add("Filter: ON PK Fc 900 Hz Gain -1.0 dB Q 1.1")
+                    $lines.Add("Filter: ON PK Fc 3600 Hz Gain 3.0 dB Q 0.85")
+                    $lines.Add("Filter: ON HSC Fc 9500 Hz Gain 3.2 dB Q 0.7")
+                }
+                'hall' {
+                    $lines.Add("Filter: ON PK Fc 220 Hz Gain 2.4 dB Q 0.7")
+                    $lines.Add("Filter: ON PK Fc 1200 Hz Gain 1.2 dB Q 0.8")
+                    $lines.Add("Filter: ON PK Fc 6500 Hz Gain 1.8 dB Q 0.9")
+                    $lines.Add("Filter: ON HSC Fc 14500 Hz Gain -1.2 dB Q 0.7")
+                }
+                'fps360' {
+                    $lines.Add("Filter: ON LSC Fc 110 Hz Gain -2.5 dB Q 0.71")
+                    $lines.Add("Filter: ON PK Fc 2400 Hz Gain 3.2 dB Q 1.1")
+                    $lines.Add("Filter: ON PK Fc 5500 Hz Gain 4.0 dB Q 1.0")
+                    $lines.Add("Filter: ON HSC Fc 10000 Hz Gain 2.0 dB Q 0.8")
+                }
+            }
+        }
     }
 
     $utf8NoBom = [Text.UTF8Encoding]::new($false)
@@ -130,4 +178,41 @@ function Install-EqualizerApoEngine {
     $ps = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
     Start-Process $ps -ArgumentList "-NoExit -Command `"winget install --id jthedering.EqualizerAPO -e --accept-package-agreements --accept-source-agreements`""
     return 'Instalação do Equalizer APO iniciada via winget.'
+}
+
+function Invoke-AudioPluginAction([string]$id) {
+    $ps = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
+    switch ($id) {
+        'win_spatial' {
+            Start-Process 'ms-settings:sound'
+            return 'Configurações de Som Espacial do Windows 11 abertas (ative Windows Sonic, Dolby Atmos ou DTS).'
+        }
+        'hesuvi' {
+            $exe = Join-Path $script:EqApoConfigDir 'HeSuVi\HeSuVi.exe'
+            if (Test-Path $exe) { Start-Process $exe; return 'HeSuVi 7.1 HRTF aberto!' }
+            Start-Process 'https://sourceforge.net/projects/hesuvi/'
+            return 'Página oficial do HeSuVi (Surround 7.1 HRTF para Equalizer APO) aberta!'
+        }
+        'fxsound' {
+            $exe = "$env:ProgramFiles\FxSound LLC\FxSound\FxSound.exe"
+            if (Test-Path $exe) { Start-Process $exe; return 'FxSound Enhancer aberto!' }
+            Start-Process $ps -ArgumentList "-NoExit -Command `"winget install --id FxSound.FxSound -e --accept-package-agreements --accept-source-agreements`""
+            return 'Instalação do FxSound Enhancer iniciada via winget.'
+        }
+        'peace' {
+            $exe = Join-Path $script:EqApoConfigDir 'Peace.exe'
+            if (Test-Path $exe) { Start-Process $exe; return 'Peace EQ aberto!' }
+            Start-Process 'https://sourceforge.net/projects/peace-equalizer-apo-extension/'
+            return 'Página oficial do Peace EQ (interface avançada para Equalizer APO) aberta!'
+        }
+        'dolby_access' {
+            Start-Process 'ms-windows-store://pdp/?productid=9N0866FS04W8'
+            return 'Dolby Access aberto na Microsoft Store.'
+        }
+        'dts_unbound' {
+            Start-Process 'ms-windows-store://pdp/?productid=9PJ0NKL8MCSJ'
+            return 'DTS Sound Unbound aberto na Microsoft Store.'
+        }
+        default { return 'Plugin desconhecido.' }
+    }
 }
