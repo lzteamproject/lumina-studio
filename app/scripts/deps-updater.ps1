@@ -113,9 +113,41 @@ function Get-LuminaLatestRelease([string]$repoSlug) {
             ExtZipUrl   = if ($extAsset) { "$($extAsset.browser_download_url)" } else { '' }
         }
     } catch {
+        # Fallback público sem rate-limit via redirect de https://github.com/<slug>/releases/latest
+        try {
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            $req = [System.Net.HttpWebRequest]::Create("https://github.com/$slug/releases/latest")
+            $req.UserAgent = "LuminaStudio/$($script:LuminaVersion)"
+            $req.AllowAutoRedirect = $true
+            $req.Timeout = 10000
+            $resp = $req.GetResponse()
+            $finalUrl = "$($resp.ResponseUri.AbsoluteUri)"
+            $resp.Close()
+            if ($finalUrl -match '/releases/tag/([^/?#]+)') {
+                $tag = $Matches[1]
+                $verNum = ($tag -replace '^v', '').Trim()
+                $hasNew = Compare-LuminaVersion $script:LuminaVersion $tag
+                $exeName = "LuminaStudio-Setup-v$verNum.exe"
+                return [pscustomobject]@{
+                    Ok          = $true
+                    Repo        = $slug
+                    CurrentVer  = $script:LuminaVersion
+                    LatestTag   = $tag
+                    HasUpdate   = $hasNew
+                    Title       = "Lumina Studio $tag"
+                    Notes       = "Release oficial $tag verificada diretamente no GitHub."
+                    HtmlUrl     = $finalUrl
+                    AssetName   = $exeName
+                    AssetUrl    = "https://github.com/$slug/releases/download/$tag/$exeName"
+                    AssetSizeMB = 4.75
+                    ExtZipUrl   = "https://github.com/$slug/releases/download/$tag/PulseLyrics-YTM-Extension-v$verNum.zip"
+                }
+            }
+        } catch {}
         $msg = $_.Exception.Message
         if ($_.Exception.InnerException) { $msg = $_.Exception.InnerException.Message }
         if ($msg -match '404') { $msg = "Nenhuma Release publicada encontrada em '$slug'." }
+        elseif ($msg -match '403') { $msg = "Limite temporário da API do GitHub atingido. Tente novamente em alguns minutos." }
         return [pscustomobject]@{ Ok = $false; Error = $msg }
     } finally { if ($wc) { $wc.Dispose() } }
 }

@@ -2999,9 +2999,9 @@ function Render-SoundRepoList {
         $ch = New-Object Windows.Controls.Border
         $ch.CornerRadius = [Windows.CornerRadius]::new(14); $ch.Padding = Th '10,4,10,4'; $ch.Margin = Th '0,0,6,0'; $ch.Cursor = $hand; $ch.Tag = $cat
         $sel = ($script:soundRepoCat -eq $cat)
-        $ch.Background = if ($sel) { $win.Resources['PrimaryContainer'] } else { $win.Resources['Surface'] }
+        $ch.Background = if ($sel) { $win.Resources['SecondaryContainer'] } else { $win.Resources['Surface'] }
         $tb = New-Object Windows.Controls.TextBlock; $tb.Text = $cat; $tb.FontSize = 11.5
-        $tb.Foreground = if ($sel) { $win.Resources['OnPrimaryContainer'] } else { $win.Resources['OnSurface'] }
+        $tb.Foreground = if ($sel) { $win.Resources['OnSecondaryContainer'] } else { $win.Resources['OnSurface'] }
         $ch.Child = $tb
         $ch.Add_MouseLeftButtonDown({ param($s,$e) $e.Handled = $true; $script:soundRepoCat = "$($s.Tag)"; Render-SoundRepoList })
         [void]$ui.SoundRepoCatList.Children.Add($ch)
@@ -3171,6 +3171,7 @@ function Show-PulseLyricsAllSettingsDialog {
     $dlg.Title = 'PulseLyrics — Todas as Configurações (16 Seções)'
     $dlg.Width = 940; $dlg.Height = 650; $dlg.MinWidth = 760; $dlg.MinHeight = 520
     $dlg.WindowStartupLocation = 'CenterOwner'; $dlg.Owner = $win
+    foreach ($rk in $win.Resources.Keys) { try { $dlg.Resources[$rk] = $win.Resources[$rk] } catch {} }
     $dlg.Background = $win.Resources['Bg']; $dlg.Foreground = $win.Resources['OnSurface']
     $dlg.FontFamily = New-Object Windows.Media.FontFamily 'Segoe UI Variable Text, Segoe UI'
 
@@ -3240,12 +3241,15 @@ function Show-PulseLyricsAllSettingsDialog {
         $ed.activeIdx = $idx
         for ($i = 0; $i -lt $ed.navBtns.Count; $i++) {
             $b = $ed.navBtns[$i]
+            $tb = $b.Child
             if ($i -eq $idx -and [string]::IsNullOrWhiteSpace($filter)) {
-                $b.Background = $win.Resources['PrimaryContainer']
-                $b.Foreground = $win.Resources['OnPrimaryContainer']
+                $b.Background = $win.Resources['SecondaryContainer']
+                $tb.Foreground = $win.Resources['OnSecondaryContainer']
+                $tb.FontWeight = 'SemiBold'
             } else {
                 $b.Background = [Windows.Media.Brushes]::Transparent
-                $b.Foreground = $win.Resources['OnSurface']
+                $tb.Foreground = $win.Resources['OnSurface']
+                $tb.FontWeight = 'Normal'
             }
         }
         $rp = $ed.rightPanel; $rp.Children.Clear()
@@ -3293,9 +3297,11 @@ function Show-PulseLyricsAllSettingsDialog {
                 }
                 'combo' {
                     $cmb = New-Object Windows.Controls.ComboBox; $cmb.Height = 30; $cmb.VerticalAlignment = 'Center'; $cmb.Tag = $it
+                    $cmb.Foreground = Brush (Col '#141418'); $cmb.FontWeight = 'Medium'
                     $selIdx = 0; $ci = 0
                     foreach ($opt in @($it.def.options)) {
                         $cbi = New-Object Windows.Controls.ComboBoxItem; $cbi.Content = "$($opt.label)"; $cbi.Tag = "$($opt.value)"
+                        $cbi.Foreground = Brush (Col '#141418'); $cbi.Background = [Windows.Media.Brushes]::White
                         [void]$cmb.Items.Add($cbi)
                         if ("$($opt.value)" -eq "$($it.val)") { $selIdx = $ci }
                         $ci++
@@ -3379,15 +3385,17 @@ function Show-PulseLyricsAllSettingsDialog {
     $btns = New-Object System.Collections.Generic.List[object]
     for ($gi = 0; $gi -lt $groups.Count; $gi++) {
         $g = $groups[$gi]
-        $nb = New-Object Windows.Controls.Button
-        $nb.Content = "$($g.title) ($($g.items.Count))"
-        $nb.HorizontalContentAlignment = 'Left'; $nb.Padding = Th '12,8,10,8'; $nb.Margin = Th '0,0,0,4'
-        $nb.BorderThickness = Th '0'; $nb.FontSize = 12.5; $nb.Cursor = 'Hand'
-        $nb.Background = [Windows.Media.Brushes]::Transparent; $nb.Foreground = $win.Resources['OnSurface']
-        $nb.Tag = $gi
-        $nb.Add_Click({
+        $nb = New-Object Windows.Controls.Border
+        $nb.CornerRadius = [Windows.CornerRadius]::new(12); $nb.Padding = Th '12,8,10,8'; $nb.Margin = Th '0,0,0,4'; $nb.Cursor = $hand
+        $nb.Background = [Windows.Media.Brushes]::Transparent; $nb.Tag = $gi
+        $ntb = New-Object Windows.Controls.TextBlock; $ntb.Text = "$($g.title) ($($g.items.Count))"; $ntb.FontSize = 12.5; $ntb.Foreground = $win.Resources['OnSurface']; $ntb.TextTrimming = 'CharacterEllipsis'
+        $nb.Child = $ntb
+        $nb.Add_MouseEnter({ if ([int]$this.Tag -ne $script:pulseEd.activeIdx) { $this.Background = $win.Resources['Surface'] } })
+        $nb.Add_MouseLeave({ if ([int]$this.Tag -ne $script:pulseEd.activeIdx) { $this.Background = [Windows.Media.Brushes]::Transparent } })
+        $nb.Add_MouseLeftButtonDown({
+            param($s,$e); $e.Handled = $true
             $script:pulseEd.tbSearch.Text = ''
-            Render-PulseEdSection ([int]$this.Tag) ''
+            Render-PulseEdSection ([int]$s.Tag) ''
         })
         [void]$leftPanel.Children.Add($nb)
         $btns.Add($nb)
@@ -4096,9 +4104,11 @@ function Populate-WhSimpleSettings([string]$modId) {
             $c2 = New-Object Windows.Controls.ColumnDefinition; $c2.Width = [Windows.GridLength]::Auto
             [void]$row.ColumnDefinitions.Add($c1); [void]$row.ColumnDefinitions.Add($c2)
             $cmb = New-Object Windows.Controls.ComboBox; $cmb.Height = 30; $cmb.Margin = New-Object Windows.Thickness(0,0,6,0)
+            $cmb.Foreground = Brush (Col '#141418'); $cmb.FontWeight = 'Medium'
             $selIdx = 0; $idx = 0
             foreach ($o in $it.Options) {
                 $ci = New-Object Windows.Controls.ComboBoxItem; $ci.Content = $o.Label; $ci.Tag = $o.Key
+                $ci.Foreground = Brush (Col '#141418'); $ci.Background = [Windows.Media.Brushes]::White
                 [void]$cmb.Items.Add($ci)
                 if ($o.Key -eq $it.Value) { $selIdx = $idx }
                 $idx++
