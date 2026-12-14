@@ -1,6 +1,6 @@
 ﻿# Lumina Studio — Central de Dependências, Plugins via GitHub, Tutorial Interativo e Auto-Updater
 
-$script:LuminaVersion    = '1.0.2'
+$script:LuminaVersion    = '1.1.0'
 $script:LuminaUpdateDir  = 'C:\ProgramData\MonetIconPack\cache\updates'
 $script:LuminaHwCache    = $null
 
@@ -53,14 +53,6 @@ function Get-LuminaDefaultRepo {
     if ($cfg -and $cfg.githubRepo -and "$($cfg.githubRepo)".Trim()) {
         return "$($cfg.githubRepo)".Trim()
     }
-    try {
-        $git = 'C:\Program Files\Git\cmd\git.exe'
-        $localRepo = "$env:USERPROFILE\.gemini\antigravity\scratch\lumina-studio"
-        if ((Test-Path $git) -and (Test-Path "$localRepo\.git")) {
-            $url = (& $git -C $localRepo remote get-url origin 2>$null)
-            if ($url -match 'github\.com[:/]([^/]+/[^/.]+)') { return $Matches[1] }
-        }
-    } catch {}
     return 'lzteamproject/lumina-studio'
 }
 
@@ -176,10 +168,9 @@ function Start-LuminaSelfUpdate([string]$downloadUrl, [string]$fileName) {
 function Get-LuminaExtensionPath {
     $cands = @(
         'C:\ProgramData\MonetIconPack\extras\kinetic-lyrics-bridge\extension',
-        "$env:USERPROFILE\.gemini\antigravity\scratch\kinetic-lyrics-ytm-bridge\extension",
-        "$env:USERPROFILE\.gemini\antigravity\scratch\lumina-studio\extras\kinetic-lyrics-bridge\extension"
+        (Join-Path (Split-Path $PSScriptRoot) 'extras\kinetic-lyrics-bridge\extension')
     )
-    return ($cands | Where-Object { Test-Path (Join-Path $_ 'manifest.json') } | Select-Object -First 1)
+    return ($cands | Where-Object { $_ -and (Test-Path (Join-Path $_ 'manifest.json')) } | Select-Object -First 1)
 }
 
 function Install-PulseLyricsExtensionFromGitHub([string]$repoSlug) {
@@ -221,15 +212,17 @@ function Install-PulseLyricsExtensionFromGitHub([string]$repoSlug) {
 function Get-LuminaBridgeExePath {
     $cands = @(
         'C:\ProgramData\MonetIconPack\extras\kinetic-lyrics-bridge\KineticLyricsBridge.exe',
-        "$env:USERPROFILE\.gemini\antigravity\scratch\kinetic-lyrics-ytm-bridge\KineticLyricsBridge.exe",
-        "$env:USERPROFILE\.gemini\antigravity\scratch\lumina-studio\extras\kinetic-lyrics-bridge\KineticLyricsBridge.exe"
+        (Join-Path (Split-Path $PSScriptRoot) 'extras\kinetic-lyrics-bridge\KineticLyricsBridge.exe')
     )
-    return ($cands | Where-Object { Test-Path $_ } | Select-Object -First 1)
+    return ($cands | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1)
 }
 
 function Get-LuminaDependenciesStatus {
-    $whOk   = Test-Path 'C:\Program Files\Windhawk\windhawk.exe'
-    $weOk   = (Test-Path 'C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine\wallpaper32.exe') -or (Test-Path 'C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine\wallpaper64.exe')
+    if (Get-Command Resolve-WindhawkPaths -ErrorAction SilentlyContinue) { Resolve-WindhawkPaths }
+    $whExePath = if ($script:WhExe -and (Test-Path $script:WhExe)) { $script:WhExe } else { 'C:\Program Files\Windhawk\windhawk.exe' }
+    $whOk   = Test-Path $whExePath
+    $weDir  = if (Get-Command Resolve-WallpaperEngineDir -ErrorAction SilentlyContinue) { Resolve-WallpaperEngineDir } else { 'C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine' }
+    $weOk   = [bool]($weDir -and ((Test-Path (Join-Path $weDir 'wallpaper32.exe')) -or (Test-Path (Join-Path $weDir 'wallpaper64.exe'))))
     $eqOk   = Test-Path 'C:\Program Files\EqualizerAPO\Editor.exe'
     $pcmOk  = (Test-Path "$env:LOCALAPPDATA\Packages\Microsoft.MicrosoftPCManager*") -or (Test-Path "$env:ProgramFiles\WindowsApps\Microsoft.MicrosoftPCManager*")
     $extDir = Get-LuminaExtensionPath
@@ -532,7 +525,9 @@ function Invoke-LuminaDependencyAction([string]$id) {
     $ps = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
     switch ($id) {
         'windhawk' {
-            if (Test-Path 'C:\Program Files\Windhawk\windhawk.exe') { Start-Process 'C:\Program Files\Windhawk\windhawk.exe'; return 'Windhawk aberto.' }
+            if (Get-Command Resolve-WindhawkPaths -ErrorAction SilentlyContinue) { Resolve-WindhawkPaths }
+            $whExePath = if ($script:WhExe -and (Test-Path $script:WhExe)) { $script:WhExe } else { 'C:\Program Files\Windhawk\windhawk.exe' }
+            if (Test-Path $whExePath) { Start-Process $whExePath; return 'Windhawk aberto.' }
             Start-Process $ps -ArgumentList "-NoExit -Command `"winget install --id RamenSoftware.Windhawk -e --accept-package-agreements --accept-source-agreements`""
             return 'Instalação do Windhawk iniciada no terminal.'
         }

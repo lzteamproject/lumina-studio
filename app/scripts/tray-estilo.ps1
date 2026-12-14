@@ -14,6 +14,7 @@ $scripts = $PSScriptRoot
 $ps      = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
 
 . (Join-Path $scripts 'estilo-helpers.ps1')
+. (Join-Path $scripts 'lumina-ux.ps1')
 
 function Read-Cfg {
     if (Test-Path $cfgPath) { return (Get-Content $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json) }
@@ -24,7 +25,7 @@ function Save-Cfg($c) { $c | ConvertTo-Json -Depth 5 | Set-Content $cfgPath -Enc
 $ni = New-Object System.Windows.Forms.NotifyIcon
 $icoPath = Join-Path $scripts 'estilo.ico'
 $ni.Icon = if (Test-Path $icoPath) { New-Object System.Drawing.Icon($icoPath) } else { [System.Drawing.SystemIcons]::Application }
-$ni.Text = 'Papel de parede e estilo (Quick Switcher)'
+$ni.Text = 'Lumina Studio (Quick Switcher)'
 $ni.Visible = $true
 
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
@@ -33,7 +34,7 @@ function Build-Menu {
     $menu.Items.Clear()
     $c = Read-Cfg
 
-    $miOpen = New-Object System.Windows.Forms.ToolStripMenuItem('Abrir Papel de parede e estilo')
+    $miOpen = New-Object System.Windows.Forms.ToolStripMenuItem('Abrir Lumina Studio')
     $miOpen.Font = New-Object System.Drawing.Font($miOpen.Font, [System.Drawing.FontStyle]::Bold)
     $miOpen.Add_Click({
         Start-Process "$env:WINDIR\System32\conhost.exe" -ArgumentList "--headless `"$ps`" -STA -NoProfile -ExecutionPolicy Bypass -File `"$scripts\estilo.ps1`""
@@ -54,6 +55,34 @@ function Build-Menu {
         $x = Read-Cfg; $x.fonteCor = if ($x.fonteCor -eq 'musica') { 'auto' } else { 'musica' }; Save-Cfg $x
     })
     [void]$menu.Items.Add($miMusic)
+
+    $miPres = New-Object System.Windows.Forms.ToolStripMenuItem($(if ($script:presentationModeOn) { 'Sair do Modo Limpo / Apresentação' } else { 'Ativar Modo Limpo / Apresentação' }))
+    $miPres.Add_Click({
+        $weDir = Resolve-WallpaperEngineDir
+        $weExe = if ($weDir) { @('wallpaper64.exe','wallpaper32.exe') | ForEach-Object { Join-Path $weDir $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1 } else { '' }
+        [void](Toggle-LuminaPresentationMode $weExe)
+    })
+    [void]$menu.Items.Add($miPres)
+
+    $miWePause = New-Object System.Windows.Forms.ToolStripMenuItem('Pausar / Retomar Wallpaper Engine')
+    $miWePause.Add_Click({
+        $weDir = Resolve-WallpaperEngineDir
+        $weExe = if ($weDir) { @('wallpaper64.exe','wallpaper32.exe') | ForEach-Object { Join-Path $weDir $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1 } else { '' }
+        if ($weExe) {
+            $script:trayWePaused = -not $script:trayWePaused
+            $cmd = if ($script:trayWePaused) { 'pause' } else { 'play' }
+            Start-Process -FilePath $weExe -ArgumentList "-control $cmd" -WindowStyle Hidden
+        }
+    })
+    [void]$menu.Items.Add($miWePause)
+
+    $miReap = New-Object System.Windows.Forms.ToolStripMenuItem('Reaplicar tema agora')
+    $miReap.Add_Click({
+        $x = Read-Cfg
+        $x | Add-Member -NotePropertyName forceReapply -NotePropertyValue ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) -Force
+        Save-Cfg $x
+    })
+    [void]$menu.Items.Add($miReap)
 
     # Perfil Kinetic Lyrics
     $miPerf = New-Object System.Windows.Forms.ToolStripMenuItem('Perfil do Kinetic Lyrics')

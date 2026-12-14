@@ -4,6 +4,21 @@ Todas as mudanças notáveis do **Lumina Studio** (by `lzteamproject`) e do wall
 
 ---
 
+## [v1.1.0] — 2026-12-14
+
+### 🚀 Grandes Novidades
+- **PulseLyrics 2.0 — Suporte Universal a Mídia do Windows 11 (SMTC):** integração nativa com `GlobalSystemMediaTransportControls` no [monet-sync.ps1](app/scripts/monet-sync.ps1), levando letras sincronizadas (via LRCLIB) e o Mini-Player para **Spotify Desktop, Apple Music, Tidal, Deezer, VLC e navegadores** sem precisar de extensão!
+- **Splash Screen Animada + Command Bar Superior + Modos de Contexto + Desfazer (`Ctrl+Z`):**
+  - Tela de abertura instantânea (`<150ms`) enquanto o app carrega.
+  - Barra superior com status ao vivo (`● Windhawk · ● Bridge 38372 · SMTC`), **4 Modos de Contexto em 1 clique** (*💼 Trabalho · 🎬 Cinema · 🎮 Gamer · 🌙 Noite*) e botão **`↶ Desfazer (Ctrl+Z)`** com histórico das últimas 15 alterações.
+- **🎙️ Microfone & Voz FX + 🎚️ Mixer de Volume por Aplicativo (`mic-voice-fx.ps1`):**
+  - 6 filtros de microfone em tempo real via Equalizer APO (`Stage: capture`): *Natural*, *Podcast / Broadcast*, *Anti-Ruído*, *Voz Grave / Studio*, *Walkie-Talkie* e *Robô / Metálico*.
+  - Mixer real por aplicativo via Windows CoreAudio COM (`IAudioSessionManager2`) para ajustar o volume de Spotify, YouTube Music, Discord, jogos e navegador dentro do app.
+- **🌐 Galeria Online de Wallpapers 4K / Ultrawide (`wallhaven-gallery.ps1`):** busca integrada à API pública do Wallhaven (100% SFW) na proporção automática do seu monitor (`16:9` ou `21:9`), aplicando em 1 clique no **Windows** ou no **Fundo Idle do PulseLyrics**.
+- **✨ 4 Perfis `.lumina` Curados Prontos:** *🌌 OLED Minimal*, *🌸 Anime Pastel*, *🧊 Cyber Glass* e *🍎 macOS Clean* na aba *Temas*, além de botões ao vivo **`⚡ Testar Batida`** e **`✨ Testar Palavra FX`** no Estúdio PulseLyrics e **Customizador da Tela de Bloqueio (Lock Screen)** na aba *Interface*.
+
+---
+
 ## [v1.0.2] — 2026-12-12
 
 ### ✨ Novidades no Wallpaper **PulseLyrics**
@@ -61,6 +76,12 @@ Todas as mudanças notáveis do **Lumina Studio** (by `lzteamproject`) e do wall
 - **Catálogo Windhawk sincronizado em tempo real:** corrigida atualização instantânea do status `● Instalado` / `Desinstalar` ao instalar ou remover mods pelo app ou pelo Windhawk oficial (padrão e portátil).
 - **Sincronização silenciosa dos 62 Mods Padrão com barra de progresso no botão:** ocultada a janela preta do PowerShell e corrigido o escape de aspas do `clang++` em múltiplos núcleos (`RunspacePool`), garantindo compilação e aplicação 100% confiáveis em qualquer PC.
 - **Layout Single-Monitor padrão no PulseLyrics & Detecção universal do Wallpaper Engine:** corrigido layout padrão do PulseLyrics para monitor único (`layoutmode: single`) evitando cortes em outros monitores, e adicionada detecção automática do Wallpaper Engine em qualquer disco/biblioteca da Steam para exibir sempre o card **Estúdio PulseLyrics**.
+- **Boot ultrarrápido do vigia (`monet-sync.ps1`) & Modo Jogo D3D Fullscreen:** cache persistente de assinaturas (`sync-sigs.json`) pula reaplicações idênticas no boot, módulos independentes rodam em paralelo e jogos em tela cheia DirectX/Vulkan/OpenGL (`SHQueryUserNotificationState`) ativam o Modo Jogo automaticamente.
+- **Interface 100% assíncrona + Auto-Updater silencioso + Perfil Completo `.lumina`:** detalhes do Catálogo Windhawk, verificador do GitHub e download de atualização agora rodam em segundo plano sem travar a UI; adicionado log `cache\ui-errors.log`, correção de layout responsivo (`HeroPreviewCard`), timeout seguro na Bridge e Exportar/Importar **Perfil `.lumina`** (Temas + Áudio FX + PulseLyrics + Windhawk).
+- **Redesign Visual Mica + Micro-Interações + 4 Blocos de Novidades (`lumina-ux.ps1`):**
+  - Efeito **Mica nativo do Windows 11**, bordas sutis de 1px, **switches deslizantes animados**, indicador vertical na aba ativa, barra lateral agrupada (*Visual · Sistema & Áudio · Avançado*) e **Busca Global `Ctrl+K`**.
+  - **Mini-Player "Tocando Agora"** integrado ao topo via Bridge 38372, **Modo Limpo / Apresentação** em 1 clique, **Gerenciador Visual da Lista de Jogos**, **Rotação Automática de Papéis de Parede Favoritos** e **Favoritos (`★`) + Busca/Filtros** nos papéis de parede.
+  - **Teste Estéreo L/R + Sub-Grave 72Hz** e **Salvar Meu Preset de EQ** no Áudio FX, **Medidores visuais animados de CPU/RAM/Disco** na Assistência, filtro **`★ Padrão (62)`** no Windhawk Hub, **atalhos de teclado** (`Ctrl+K`, `Ctrl+R`, `Ctrl+D`, `F5`) e **Quick Switcher na Bandeja** aprimorado.
 
 ---
 

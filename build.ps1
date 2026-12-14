@@ -31,7 +31,7 @@ if ($exe) {
 
 # Empacota também a extensão oficial PulseLyrics YTM (.zip) para download direto via GitHub Releases
 $extSrc = Join-Path $PSScriptRoot 'extras\kinetic-lyrics-bridge\extension'
-$extZip = Join-Path $PSScriptRoot 'dist\PulseLyrics-YTM-Extension-v1.0.2.zip'
+$extZip = Join-Path $PSScriptRoot 'dist\PulseLyrics-YTM-Extension-v1.1.0.zip'
 if (Test-Path $extSrc) {
     Remove-Item $extZip -Force -ErrorAction SilentlyContinue
     Compress-Archive -Path "$extSrc\*" -DestinationPath $extZip -CompressionLevel Optimal

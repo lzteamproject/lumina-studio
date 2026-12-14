@@ -57,12 +57,44 @@ public class MonetWatch {
         if (r < evs.Length) Arm(r);
         return r;
     }
+
+    [DllImport("shell32.dll")]
+    private static extern int SHQueryUserNotificationState(out int pquns);
+    public static bool IsD3DFullscreen() {
+        int state = 0;
+        return SHQueryUserNotificationState(out state) == 0 && state == 3;
+    }
 }
 '@
 
-$weConfig = @('C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine') +
-            (Get-PSDrive -PSProvider FileSystem | ForEach-Object { Join-Path $_.Root 'SteamLibrary\steamapps\common\wallpaper_engine' }) |
-            ForEach-Object { Join-Path $_ 'config.json' } | Where-Object { Test-Path $_ } | Select-Object -First 1
+# Detecção universal do Wallpaper Engine (processo ativo, registro da Steam, libraryfolders.vdf e todos os discos)
+$weCands = New-Object System.Collections.Generic.List[string]
+$weProc = Get-Process wallpaper64, wallpaper32 -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($weProc -and $weProc.Path) { $weCands.Add((Split-Path $weProc.Path)) }
+foreach ($rk in @('HKCU:\Software\Valve\Steam', 'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam')) {
+    foreach ($prop in @('SteamPath', 'InstallPath')) {
+        $sp = (Get-ItemProperty $rk -Name $prop -ErrorAction SilentlyContinue).$prop
+        if ($sp) {
+            $spNorm = ($sp -replace '/', '\').TrimEnd('\')
+            $weCands.Add((Join-Path $spNorm 'steamapps\common\wallpaper_engine'))
+            $vdf = Join-Path $spNorm 'steamapps\libraryfolders.vdf'
+            if (Test-Path $vdf) {
+                Select-String -Path $vdf -Pattern '"path"\s+"([^"]+)"' -ErrorAction SilentlyContinue | ForEach-Object {
+                    $lp = ($_.Matches[0].Groups[1].Value -replace '\\\\', '\').TrimEnd('\')
+                    $weCands.Add((Join-Path $lp 'steamapps\common\wallpaper_engine'))
+                }
+            }
+        }
+    }
+}
+$weCands.Add('C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine')
+foreach ($drv in (Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue)) {
+    if (-not $drv.Root) { continue }
+    foreach ($sub in @('Steam\steamapps\common\wallpaper_engine', 'SteamLibrary\steamapps\common\wallpaper_engine', 'Games\Steam\steamapps\common\wallpaper_engine', 'Games\SteamLibrary\steamapps\common\wallpaper_engine')) {
+        $weCands.Add((Join-Path $drv.Root $sub))
+    }
+}
+$weConfig = $weCands | Select-Object -Unique | ForEach-Object { Join-Path $_ 'config.json' } | Where-Object { Test-Path $_ } | Select-Object -First 1
 
 $watch = New-Object MonetWatch(@(
     'Software\Microsoft\Windows\DWM',
@@ -73,6 +105,13 @@ $watch = New-Object MonetWatch(@(
 $ps = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
 $script:lastKey = $null
 $script:modSigs = @{}
+$script:sigsCachePath = 'C:\ProgramData\MonetIconPack\cache\sync-sigs.json'
+if ((Test-Path $script:sigsCachePath) -and (Test-Path 'C:\ProgramData\MonetIconPack\manifest.json')) {
+    try {
+        $savedSigs = Get-Content $script:sigsCachePath -Raw -Encoding UTF8 | ConvertFrom-Json
+        foreach ($pr in $savedSigs.PSObject.Properties) { $script:modSigs[$pr.Name] = "$($pr.Value)" }
+    } catch { $script:modSigs = @{} }
+}
 $script:lastMusicThumb = ''
 $script:inGameMode = $false
 $script:savedGameProfile = 'balanced'
@@ -146,18 +185,39 @@ function Update-Pack {
         Run-IfChanged 'menu'   "$palSig|$forma|$cantos|$(& $c menuExpressive)|$(& $c pesquisaExpressive)|$(& $c estiloPesquisa)|$(& $c hoverPesquisa)|$(& $c ocultarAvisoPesquisa)" 'menu-iniciar.ps1'    $ran
         Run-IfChanged 'notif'  "$palSig|$cantos|$(& $c notifExpressive)"                                 'notificacoes.ps1'    $ran
         Run-IfChanged 'win'    "$palSig|$cantos|$(& $c janelasExpressive)|$(& $c estiloVidro)"           'janelas.ps1'         $ran
-        Run-IfChanged 'osd'    "$(& $c osdExpressive)|$(& $c tamanhoOsd)|$(& $c animacao)|$(& $c forceReapply)" 'volume.ps1'    $ran
         Run-IfChanged 'exp'    "$palSig|$cantos|$(& $c explorerExpressive)|$(& $c aplicarDestaque)"      'explorador.ps1'      $ran
         Run-IfChanged 'extras' "$palSig|$cantos|$(& $c extrasExpressive)|$(& $c aplicarDestaque)"        'extras-monet.ps1'    $ran
-        Run-IfChanged 'pastas' "$palSig|$(& $c pastasMonet)"                                             'pastas.ps1'          $ran
-        Run-IfChanged 'apps'   "$palSig|$(& $c appsTerminal)|$(& $c appsBrave)|$(& $c appsCode)"          'apps-monet.ps1'      $ran
-        Run-IfChanged 'bloq'   "$palSig|$($m.fonte)|$(& $c bloqueioMonet)|$(& $c fontePapel)"            'bloqueio.ps1'        $ran
+
+        # Módulos independentes executados em paralelo quando alterados (reduz drasticamente o tempo de troca de tema)
         $sonsCustomJson = if ($cfgObj -and $cfgObj.sonsCustom) { ($cfgObj.sonsCustom | ConvertTo-Json -Compress) } else { '' }
-        Run-IfChanged 'sons'   "$(& $c sonsMonet)|$(& $c pacoteSom)|$sonsCustomJson|$(& $c forceReapply)" 'sons.ps1'            $ran
-        Run-IfChanged 'fonte'  "$(& $c fonte)|$(& $c forceReapply)"                                      'fonte.ps1'           $ran
+        $parSpecs = @(
+            @{ k = 'osd';    s = "$(& $c osdExpressive)|$(& $c tamanhoOsd)|$(& $c animacao)|$(& $c forceReapply)"; f = 'volume.ps1' }
+            @{ k = 'pastas'; s = "$palSig|$(& $c pastasMonet)";                                                     f = 'pastas.ps1' }
+            @{ k = 'apps';   s = "$palSig|$(& $c appsTerminal)|$(& $c appsBrave)|$(& $c appsCode)";                 f = 'apps-monet.ps1' }
+            @{ k = 'bloq';   s = "$palSig|$($m.fonte)|$(& $c bloqueioMonet)|$(& $c fontePapel)";                    f = 'bloqueio.ps1' }
+            @{ k = 'sons';   s = "$(& $c sonsMonet)|$(& $c pacoteSom)|$sonsCustomJson|$(& $c forceReapply)";        f = 'sons.ps1' }
+            @{ k = 'fonte';  s = "$(& $c fonte)|$(& $c forceReapply)";                                              f = 'fonte.ps1' }
+        )
+        $parProcs = New-Object System.Collections.Generic.List[object]
+        foreach ($pspec in $parSpecs) {
+            if ($script:modSigs[$pspec.k] -eq $pspec.s) { continue }
+            $sp = Join-Path $here $pspec.f
+            if (-not (Test-Path $sp)) { continue }
+            $pr = Start-Process -FilePath $ps -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$sp`"" -WindowStyle Hidden -PassThru
+            $parProcs.Add([pscustomobject]@{ Key = $pspec.k; Sig = $pspec.s; Proc = $pr })
+        }
+        foreach ($pp in $parProcs) {
+            try { $pp.Proc.WaitForExit(30000) | Out-Null } catch {}
+            $script:modSigs[$pp.Key] = $pp.Sig
+            $ran.Add($pp.Key)
+        }
 
         $sw.Stop()
         if ($ran.Count -gt 0) {
+            try {
+                New-Item -ItemType Directory -Force (Split-Path $script:sigsCachePath) | Out-Null
+                $script:modSigs | ConvertTo-Json -Compress | Set-Content $script:sigsCachePath -Encoding UTF8
+            } catch {}
             Write-Log ("aplicado em {0}ms [{1}]: fundo {2}, desenho {3} ({4})" -f $sw.ElapsedMilliseconds, ($ran -join ','), $m.fundo, $m.desenho, $m.fonte)
         }
     } catch { Write-Log "erro: $($_.Exception.Message)" }
@@ -185,8 +245,16 @@ function Check-GameMode {
         }
         return
     }
-    $runningGame = Get-Process -ErrorAction SilentlyContinue | Where-Object { $script:GameProcs -contains $_.ProcessName } | Select-Object -First 1
-    if ($runningGame -and -not $script:inGameMode) {
+    $allGames = @($script:GameProcs)
+    if ($c -and $c.jogosExtras) { $allGames += @($c.jogosExtras) }
+    $runningGame = Get-Process -ErrorAction SilentlyContinue | Where-Object { $allGames -contains $_.ProcessName } | Select-Object -First 1
+    $isD3D = $false
+    if (-not $runningGame) {
+        try { $isD3D = [MonetWatch]::IsD3DFullscreen() } catch {}
+    }
+    $gameActive = [bool]($runningGame -or $isD3D)
+    $gameLabel  = if ($runningGame) { $runningGame.ProcessName } else { 'D3D Fullscreen' }
+    if ($gameActive -and -not $script:inGameMode) {
         $script:inGameMode = $true
         try {
             if ($weConfig -and (Test-Path $weConfig)) {
@@ -194,9 +262,9 @@ function Check-GameMode {
                 if ($m.Success) { $script:savedGameProfile = $m.Groups[1].Value }
             }
             Invoke-RestMethod -Uri 'http://127.0.0.1:38372/profile' -Method Post -ContentType 'application/json' -Body '{"profile":"ultralight"}' -TimeoutSec 2 | Out-Null
-            Write-Log "Modo Jogo ATIVADO ($($runningGame.ProcessName)): Kinetic Lyrics -> ultralight"
+            Write-Log "Modo Jogo ATIVADO ($gameLabel): Kinetic Lyrics -> ultralight"
         } catch { }
-    } elseif (-not $runningGame -and $script:inGameMode) {
+    } elseif (-not $gameActive -and $script:inGameMode) {
         $script:inGameMode = $false
         try {
             Invoke-RestMethod -Uri 'http://127.0.0.1:38372/profile' -Method Post -ContentType 'application/json' -Body "{`"profile`":`"$($script:savedGameProfile)`"}" -TimeoutSec 2 | Out-Null
@@ -243,16 +311,124 @@ function Set-AutoTheme {
 }
 Set-AutoTheme
 
+function Check-WallRotation {
+    try {
+        $c = Get-CfgObj
+        if (-not $c -or $c.wallRotacao -ne $true -or -not $c.wallFavoritos) { return }
+        $favs = @($c.wallFavoritos | Where-Object { $_ -and (Test-Path $_) })
+        if ($favs.Count -lt 2) { return }
+        $intMin = if ($c.wallRotacaoMin) { [int]$c.wallRotacaoMin } else { 30 }
+        if ($intMin -lt 5) { $intMin = 5 }
+        $nowUtc = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+        if (-not $script:lastWallRotateUtc) { $script:lastWallRotateUtc = $nowUtc; return }
+        if (($nowUtc - $script:lastWallRotateUtc) -lt ($intMin * 60)) { return }
+        $script:lastWallRotateUtc = $nowUtc
+        $idx = if ($null -ne $script:wallRotateIdx) { ($script:wallRotateIdx + 1) % $favs.Count } else { 0 }
+        $script:wallRotateIdx = $idx
+        $next = $favs[$idx]
+        if ($next -like '*.json') {
+            $weDir = if ($weConfig) { Split-Path $weConfig } else { $null }
+            $weExe = if ($weDir) { @('wallpaper64.exe','wallpaper32.exe') | ForEach-Object { Join-Path $weDir $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1 } else { $null }
+            if ($weExe) { Start-Process -FilePath $weExe -ArgumentList "-control openWallpaper -file `"$next`"" -WindowStyle Hidden }
+        } else {
+            Add-Type -Name WallRotSpi -Namespace Lumina -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern bool SystemParametersInfo(int a, int b, string c, int d);' -ErrorAction SilentlyContinue
+            [void][Lumina.WallRotSpi]::SystemParametersInfo(0x14, 0, $next, 3)
+        }
+        Write-Log "Rotação automática de wallpaper: $(Split-Path $next -Leaf)"
+    } catch {}
+}
+
+# Suporte Universal a Mídia do Windows 11 (SMTC — Spotify, Apple Music, Tidal, Deezer, VLC, etc.)
+$script:smtcReady = $false
+$script:smtcLrcCache = @{}
+$script:smtcLastTrack = ''
+$script:smtcLastPushUtc = 0
+try {
+    Add-Type -AssemblyName System.Runtime.WindowsRuntime -ErrorAction Stop
+    $null = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType=WindowsRuntime]
+    $script:winrtAsTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+    $script:smtcReady = ($null -ne $script:winrtAsTask)
+} catch {}
+
+function Invoke-WinRTAwait($op, $resType) {
+    $t = $script:winrtAsTask.MakeGenericMethod($resType).Invoke($null, @($op))
+    if ($t.Wait(1200)) { return $t.Result }
+    return $null
+}
+
+function Check-SmtcUniversalMedia {
+    if (-not $script:smtcReady) { return }
+    try {
+        # Se a extensão do YouTube Music já estiver transmitindo ao vivo nos últimos 8s, mantém prioridade dela
+        try {
+            $curSt = Invoke-RestMethod -Uri 'http://127.0.0.1:38372/state' -TimeoutSec 1 -ErrorAction Stop
+            if ($curSt -and $curSt.playing -and $curSt.source -ne 'smtc-universal' -and $curSt.timestamp) {
+                $ageMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - [long]$curSt.timestamp
+                if ($ageMs -lt 8000) { return }
+            }
+        } catch {}
+
+        $mgr = Invoke-WinRTAwait ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]::RequestAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager])
+        if (-not $mgr) { return }
+        $sess = $mgr.GetCurrentSession()
+        if (-not $sess) { return }
+        $pb = $sess.GetPlaybackInfo()
+        $isPlaying = ($pb -and $pb.PlaybackStatus -eq [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackStatus]::Playing)
+        if (-not $isPlaying) { return }
+
+        $props = Invoke-WinRTAwait ($sess.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
+        if (-not $props -or [string]::IsNullOrWhiteSpace($props.Title)) { return }
+
+        $title  = "$($props.Title)".Trim()
+        $artist = "$($props.Artist)".Trim()
+        $album  = "$($props.AlbumTitle)".Trim()
+        $tl     = $sess.GetTimelineProperties()
+        $posSec = if ($tl) { [Math]::Round($tl.Position.TotalSeconds, 2) } else { 0 }
+        $durSec = if ($tl -and $tl.EndTime.TotalSeconds -gt 0) { [Math]::Round($tl.EndTime.TotalSeconds, 2) } else { 0 }
+
+        $tkKey = "$artist|$title".ToLowerInvariant()
+        if (-not $script:smtcLrcCache.ContainsKey($tkKey)) {
+            $lrc = ''
+            try {
+                [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+                $u = "https://lrclib.net/api/get?track_name=$([Uri]::EscapeDataString($title))&artist_name=$([Uri]::EscapeDataString($artist))"
+                $lr = Invoke-RestMethod -Uri $u -TimeoutSec 3 -ErrorAction Stop
+                if ($lr -and $lr.syncedLyrics) { $lrc = "$($lr.syncedLyrics)" }
+            } catch {}
+            $script:smtcLrcCache[$tkKey] = $lrc
+            if ($script:smtcLrcCache.Count -gt 40) { $script:smtcLrcCache.Clear(); $script:smtcLrcCache[$tkKey] = $lrc }
+        }
+
+        $payload = [ordered]@{
+            source      = 'smtc-universal'
+            playing     = $true
+            title       = $title
+            artist      = $artist
+            album       = $album
+            currentTime = $posSec
+            duration    = $durSec
+            timestamp   = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+        }
+        if ($script:smtcLrcCache[$tkKey]) {
+            $payload['liveLrc']    = $script:smtcLrcCache[$tkKey]
+            $payload['liveSource'] = 'lrclib-smtc'
+        }
+        $json = $payload | ConvertTo-Json -Compress
+        Invoke-RestMethod -Uri 'http://127.0.0.1:38372/state' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($json)) -TimeoutSec 1 | Out-Null
+    } catch {}
+}
+
 $tick = 0
 while ($true) {
     $c = Get-CfgObj
-    $waitMs = if ($c -and $c.fonteCor -eq 'musica') { 4000 } else { 15000 }
+    $waitMs = if ($c -and $c.fonteCor -eq 'musica') { 3000 } else { 4000 }
     if ($watch.Wait($waitMs) -eq -1) {
         $tick++
         Ensure-BridgeAlive
+        Check-SmtcUniversalMedia
         Check-MusicMonet
-        if ($waitMs -eq 15000 -or ($tick % 4 -eq 0)) { Check-GameMode }
-        if (($waitMs -eq 15000 -and ($tick % 4 -eq 0)) -or ($waitMs -eq 4000 -and ($tick % 15 -eq 0))) { Set-AutoTheme }
+        if ($tick % 3 -eq 0) { Check-GameMode; Check-WallRotation }
+        if ($tick % 15 -eq 0) { Set-AutoTheme }
         continue
     }
     while ($watch.Wait(1500) -ne -1) { }

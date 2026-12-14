@@ -36,7 +36,7 @@ function Get-OnlineSoundCatalog([switch]$ForceRefresh) {
         try {
             [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
             $wc = New-Object System.Net.WebClient
-            $wc.Headers.Add('User-Agent', 'LuminaStudio/1.0.1')
+            $wc.Headers.Add('User-Agent', 'LuminaStudio/1.1.0')
             $json = $wc.DownloadString($script:SoundRepoApiTree) | ConvertFrom-Json
             $items = New-Object System.Collections.Generic.List[object]
             foreach ($node in @($json.tree)) {

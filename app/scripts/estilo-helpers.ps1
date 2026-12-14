@@ -349,28 +349,115 @@ function Restore-BackupContainer([string]$containerPath) {
     $true
 }
 
-# ---------------- 7) Exportar / Importar Pacote Completo (.zip) ----------------
-function Export-FullThemePackage([hashtable]$cfg, [string[]]$keys, [string]$outZip) {
-    $tmp = Join-Path $env:TEMP ("monet-pkg-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+# ---------------- 7) Exportar / Importar Perfil Completo (.lumina / .zip) ----------------
+function Export-FullThemePackage($cfg, [string[]]$keys, [string]$outZip) {
+    $tmp = Join-Path $env:TEMP ("lumina-prof-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
     New-Item -ItemType Directory -Force $tmp | Out-Null
     try {
-        $d = [ordered]@{}; foreach ($k in $keys) { if ($cfg.Contains($k)) { $d[$k] = $cfg[$k] } }
-        $d | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $tmp 'tema.json') -Encoding UTF8
-        $cur = Get-CurrentCursorScheme
-        @{ cursor = $cur; fonte = $cfg.fonte; exportadoEm = (Get-Date -Format 'o') } | ConvertTo-Json | Set-Content (Join-Path $tmp 'meta.json') -Encoding UTF8
+        # 1) tema.json (compatível com pacotes antigos) + config-full.json (config completo + Áudio FX)
+        $d = [ordered]@{}
+        foreach ($k in $keys) {
+            if ($cfg -is [System.Collections.IDictionary] -and $cfg.Contains($k)) { $d[$k] = $cfg[$k] }
+        }
+        $d | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $tmp 'tema.json') -Encoding UTF8
+
+        $fullCfg = [ordered]@{}
+        if ($cfg -is [System.Collections.IDictionary]) {
+            foreach ($k in $cfg.Keys) {
+                if ($k -in @('extPromptedOnce','ignorarAlertaWindhawk','imagensExtras')) { continue }
+                $v = $cfg[$k]
+                if ($v -is [string] -and $v -match 'Users[/\\]') { continue }
+                $fullCfg[$k] = $v
+            }
+        }
+        $fullCfg | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $tmp 'config-full.json') -Encoding UTF8
+
+        # 2) Micro-ajustes do PulseLyrics (sem caminhos pessoais)
+        try {
+            $kp = Get-KineticStudioProps
+            if ($kp) {
+                $kpClean = [ordered]@{}
+                foreach ($pk in $kp.Keys) {
+                    if ("$($kp[$pk])" -notmatch 'Users[/\\]') { $kpClean[$pk] = $kp[$pk] }
+                }
+                $kpClean | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $tmp 'pulse-props.json') -Encoding UTF8
+            }
+        } catch {}
+
+        # 3) Lista de mods ativos do Windhawk + temas base Menu/Notif
+        $whMeta = [ordered]@{
+            menuBaseTheme  = if (Test-Path 'C:\ProgramData\MonetIconPack\menu-tema-base.txt') { (Get-Content -Raw 'C:\ProgramData\MonetIconPack\menu-tema-base.txt').Trim() } else { 'Down Aero' }
+            notifBaseTheme = if (Test-Path 'C:\ProgramData\MonetIconPack\notif-tema-base.txt') { (Get-Content -Raw 'C:\ProgramData\MonetIconPack\notif-tema-base.txt').Trim() } else { 'Matter' }
+            activeMods     = @()
+        }
+        if (Get-Command Get-WindhawkModsList -ErrorAction SilentlyContinue) {
+            try { $whMeta.activeMods = @(Get-WindhawkModsList | Where-Object { $_.Enabled } | ForEach-Object { $_.Id }) } catch {}
+        }
+        $whMeta | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $tmp 'windhawk-profile.json') -Encoding UTF8
+
+        # 4) Temas salvos do usuário
+        $srcTemas = 'C:\ProgramData\MonetIconPack\temas'
+        if (Test-Path $srcTemas) {
+            $dstTemas = Join-Path $tmp 'temas'
+            New-Item -ItemType Directory -Force $dstTemas | Out-Null
+            Copy-Item (Join-Path $srcTemas '*.json') $dstTemas -Force -ErrorAction SilentlyContinue
+        }
+
+        $cur = if (Get-Command Get-CurrentCursorScheme -ErrorAction SilentlyContinue) { Get-CurrentCursorScheme } else { '' }
+        @{ formato = 'LuminaProfile'; versao = '1.0.2'; cursor = $cur; fonte = $cfg.fonte; exportadoEm = (Get-Date -Format 'o') } | ConvertTo-Json | Set-Content (Join-Path $tmp 'meta.json') -Encoding UTF8
+
         if (Test-Path $outZip) { Remove-Item $outZip -Force }
-        Compress-Archive -Path "$tmp\*" -DestinationPath $outZip -CompressionLevel Optimal -Force
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [IO.Compression.ZipFile]::CreateFromDirectory($tmp, $outZip, [IO.Compression.CompressionLevel]::Optimal, $false)
     } finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 }
 function Import-FullThemePackage([string]$inZip, [string[]]$keys) {
-    $tmp = Join-Path $env:TEMP ("monet-imp-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
-    Expand-Archive -Path $inZip -DestinationPath $tmp -Force
+    $tmp = Join-Path $env:TEMP ("lumina-imp-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+    New-Item -ItemType Directory -Force $tmp | Out-Null
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::ExtractToDirectory($inZip, $tmp)
     try {
-        $tj = Join-Path $tmp 'tema.json'
-        if (-not (Test-Path $tj)) { throw 'Arquivo tema.json não encontrado no pacote.' }
-        $j = Get-Content $tj -Raw -Encoding UTF8 | ConvertFrom-Json
         $d = [ordered]@{}
-        foreach ($p in $j.PSObject.Properties) { if ($keys -contains $p.Name) { $d[$p.Name] = $p.Value } }
+        $fullPath = Join-Path $tmp 'config-full.json'
+        $temaPath = Join-Path $tmp 'tema.json'
+        if (Test-Path $fullPath) {
+            $j = Get-Content $fullPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($p in $j.PSObject.Properties) { $d[$p.Name] = $p.Value }
+        } elseif (Test-Path $temaPath) {
+            $j = Get-Content $temaPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($p in $j.PSObject.Properties) { if ($keys -contains $p.Name) { $d[$p.Name] = $p.Value } }
+        } else {
+            throw 'Nenhum arquivo config-full.json ou tema.json encontrado no pacote.'
+        }
+
+        # Restaura temas salvos incluídos no perfil
+        $impTemas = Join-Path $tmp 'temas'
+        if (Test-Path $impTemas) {
+            $dstTemas = 'C:\ProgramData\MonetIconPack\temas'
+            New-Item -ItemType Directory -Force $dstTemas | Out-Null
+            Copy-Item (Join-Path $impTemas '*.json') $dstTemas -Force -ErrorAction SilentlyContinue
+        }
+
+        # Restaura temas base Menu/Notif
+        $whProf = Join-Path $tmp 'windhawk-profile.json'
+        if (Test-Path $whProf) {
+            try {
+                $wp = Get-Content $whProf -Raw -Encoding UTF8 | ConvertFrom-Json
+                if ($wp.menuBaseTheme)  { Set-Content 'C:\ProgramData\MonetIconPack\menu-tema-base.txt'  "$($wp.menuBaseTheme)"  -Encoding UTF8 }
+                if ($wp.notifBaseTheme) { Set-Content 'C:\ProgramData\MonetIconPack\notif-tema-base.txt' "$($wp.notifBaseTheme)" -Encoding UTF8 }
+            } catch {}
+        }
+
+        # Restaura micro-ajustes do PulseLyrics ao vivo
+        $plProf = Join-Path $tmp 'pulse-props.json'
+        if (Test-Path $plProf) {
+            try {
+                $ppObj = Get-Content $plProf -Raw -Encoding UTF8 | ConvertFrom-Json
+                $ppHt = @{}
+                foreach ($pr in $ppObj.PSObject.Properties) { $ppHt[$pr.Name] = $pr.Value }
+                if ($ppHt.Count -gt 0) { [void](Send-KineticLiveConfig $ppHt) }
+            } catch {}
+        }
         return $d
     } finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 }

@@ -43,7 +43,50 @@ function Read-Config {
     }
     $d
 }
-function Save-Config { $script:cfg | ConvertTo-Json -Depth 4 | Set-Content $cfgPath -Encoding UTF8; Show-ApplyingStatus }
+# Splash Screen animada instantânea (aparece em <150ms enquanto o app carrega os módulos)
+$script:splashWin = $null
+try {
+    $spXaml = [xml]@'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Width="360" Height="186" WindowStartupLocation="CenterScreen" Topmost="True" ShowInTaskbar="False">
+  <Border CornerRadius="26" Background="#F214151B" BorderBrush="#448DD5FF" BorderThickness="1.2" Padding="24">
+    <StackPanel VerticalAlignment="Center">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,6">
+        <Border Width="12" Height="12" CornerRadius="6" Background="#8DD5FF" Margin="0,0,8,0"/>
+        <TextBlock Text="LUMINA STUDIO" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="22" FontWeight="Bold" Foreground="#F4F6FA"/>
+      </StackPanel>
+      <TextBlock Text="v1.1.0 · by lzteamproject" FontSize="11.5" Foreground="#9BA4B8" HorizontalAlignment="Center" Margin="0,0,0,16"/>
+      <ProgressBar IsIndeterminate="True" Height="4" Background="#242733" Foreground="#8DD5FF" BorderThickness="0"/>
+      <TextBlock Text="Carregando temas, prévia viva e módulos…" FontSize="11" Foreground="#7E889E" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+    </StackPanel>
+  </Border>
+</Window>
+'@
+    $script:splashWin = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $spXaml))
+    $script:splashWin.Show()
+    [Windows.Forms.Application]::DoEvents()
+} catch {}
+
+function Save-Config {
+    if ($script:cfg -and -not $script:inUndoApply) {
+        try {
+            if (-not $script:undoStack) { $script:undoStack = New-Object System.Collections.Generic.List[string] }
+            $snapJson = $script:cfg | ConvertTo-Json -Depth 5 -Compress
+            if ($script:undoStack.Count -eq 0 -or $script:undoStack[$script:undoStack.Count - 1] -ne $snapJson) {
+                $script:undoStack.Add($snapJson)
+                if ($script:undoStack.Count -gt 16) { $script:undoStack.RemoveAt(0) }
+            }
+            if ($ui -and $ui.BtnUndo) {
+                $cnt = [Math]::Max(0, $script:undoStack.Count - 1)
+                $ui.BtnUndo.IsEnabled = ($cnt -gt 0)
+                $ui.BtnUndo.Content = if ($cnt -gt 0) { "↶ Desfazer ($cnt)" } else { '↶ Desfazer' }
+            }
+        } catch {}
+    }
+    $script:cfg | ConvertTo-Json -Depth 5 | Set-Content $cfgPath -Encoding UTF8; Show-ApplyingStatus
+}
 $cfg = Read-Config
 
 # ---------------- Wallpaper Engine (detecção universal em qualquer disco / SteamLibrary) ----------------
@@ -161,6 +204,9 @@ function Get-CurrentWallpaperImage {
 . (Join-Path $PSScriptRoot 'device-care.ps1')
 . (Join-Path $PSScriptRoot 'windhawk-hub.ps1')
 . (Join-Path $PSScriptRoot 'deps-updater.ps1')
+. (Join-Path $PSScriptRoot 'lumina-ux.ps1')
+. (Join-Path $PSScriptRoot 'mic-voice-fx.ps1')
+. (Join-Path $PSScriptRoot 'wallhaven-gallery.ps1')
 function Get-Pal($hue, $chroma, $over = @{}) {
     $c = [ordered]@{}; foreach ($x in $cfg.Keys) { $c[$x] = $cfg[$x] }; foreach ($x in $over.Keys) { $c[$x] = $over[$x] }
     Get-MonetPalette $hue $chroma $c
@@ -191,10 +237,11 @@ function Get-Seed {
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="b" CornerRadius="18" Padding="14,10" Background="Transparent" RenderTransformOrigin="0.5,0.5">
+            <Border x:Name="b" CornerRadius="16" Padding="10,9,12,9" Background="Transparent" RenderTransformOrigin="0.5,0.5">
               <Border.RenderTransform><ScaleTransform x:Name="sc" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock x:Name="ico" Text="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceVar}"/>
+                <Border x:Name="ind" Width="3.5" Height="16" CornerRadius="2" Background="{DynamicResource Primary}" Margin="0,0,8,0" Opacity="0"/>
+                <TextBlock x:Name="ico" Text="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15.5" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceVar}"/>
                 <TextBlock x:Name="t" Text="{TemplateBinding Content}" FontWeight="SemiBold" FontSize="13.5" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceVar}"/>
               </StackPanel>
             </Border>
@@ -203,14 +250,14 @@ function Get-Seed {
                 <Setter TargetName="b" Property="Background" Value="{DynamicResource Surface}"/>
                 <Trigger.EnterActions>
                   <BeginStoryboard><Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="sc" Storyboard.TargetProperty="ScaleX" To="1.02" Duration="0:0:0.14"/>
-                    <DoubleAnimation Storyboard.TargetName="sc" Storyboard.TargetProperty="ScaleY" To="1.02" Duration="0:0:0.14"/>
+                    <DoubleAnimation Storyboard.TargetName="sc" Storyboard.TargetProperty="ScaleX" To="1.02" Duration="0:0:0.13"/>
+                    <DoubleAnimation Storyboard.TargetName="sc" Storyboard.TargetProperty="ScaleY" To="1.02" Duration="0:0:0.13"/>
                   </Storyboard></BeginStoryboard>
                 </Trigger.EnterActions>
                 <Trigger.ExitActions>
                   <BeginStoryboard><Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="sc" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.16"/>
-                    <DoubleAnimation Storyboard.TargetName="sc" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.16"/>
+                    <DoubleAnimation Storyboard.TargetName="sc" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15"/>
+                    <DoubleAnimation Storyboard.TargetName="sc" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15"/>
                   </Storyboard></BeginStoryboard>
                 </Trigger.ExitActions>
               </Trigger>
@@ -218,6 +265,7 @@ function Get-Seed {
                 <Setter TargetName="b" Property="Background" Value="{DynamicResource SecondaryContainer}"/>
                 <Setter TargetName="t" Property="Foreground" Value="{DynamicResource OnSecondaryContainer}"/>
                 <Setter TargetName="ico" Property="Foreground" Value="{DynamicResource OnSecondaryContainer}"/>
+                <Setter TargetName="ind" Property="Opacity" Value="1"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -237,7 +285,14 @@ function Get-Seed {
               </StackPanel>
               <Border x:Name="track" Grid.Column="1" Width="52" Height="32" CornerRadius="16" BorderThickness="2"
                       BorderBrush="{DynamicResource Outline}" Background="{DynamicResource SurfaceHigh}" VerticalAlignment="Center">
-                <Ellipse x:Name="thumb" Width="16" Height="16" HorizontalAlignment="Left" Margin="6,0" Fill="{DynamicResource Outline}"/>
+                <Ellipse x:Name="thumb" Width="16" Height="16" HorizontalAlignment="Left" Margin="6,0" Fill="{DynamicResource Outline}" RenderTransformOrigin="0.5,0.5">
+                  <Ellipse.RenderTransform>
+                    <TransformGroup>
+                      <ScaleTransform x:Name="thSc" ScaleX="1" ScaleY="1"/>
+                      <TranslateTransform x:Name="thTr" X="0"/>
+                    </TransformGroup>
+                  </Ellipse.RenderTransform>
+                </Ellipse>
               </Border>
             </Grid>
             <ControlTemplate.Triggers>
@@ -245,10 +300,20 @@ function Get-Seed {
                 <Setter TargetName="track" Property="Background" Value="{DynamicResource Primary}"/>
                 <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource Primary}"/>
                 <Setter TargetName="thumb" Property="Fill" Value="{DynamicResource OnPrimary}"/>
-                <Setter TargetName="thumb" Property="Width" Value="24"/>
-                <Setter TargetName="thumb" Property="Height" Value="24"/>
-                <Setter TargetName="thumb" Property="HorizontalAlignment" Value="Right"/>
-                <Setter TargetName="thumb" Property="Margin" Value="2,0"/>
+                <Trigger.EnterActions>
+                  <BeginStoryboard><Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="thTr" Storyboard.TargetProperty="X" To="18" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                    <DoubleAnimation Storyboard.TargetName="thSc" Storyboard.TargetProperty="ScaleX" To="1.38" Duration="0:0:0.18"/>
+                    <DoubleAnimation Storyboard.TargetName="thSc" Storyboard.TargetProperty="ScaleY" To="1.38" Duration="0:0:0.18"/>
+                  </Storyboard></BeginStoryboard>
+                </Trigger.EnterActions>
+                <Trigger.ExitActions>
+                  <BeginStoryboard><Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="thTr" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.16"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                    <DoubleAnimation Storyboard.TargetName="thSc" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.16"/>
+                    <DoubleAnimation Storyboard.TargetName="thSc" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.16"/>
+                  </Storyboard></BeginStoryboard>
+                </Trigger.ExitActions>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -381,52 +446,88 @@ function Get-Seed {
     <Grid.ColumnDefinitions><ColumnDefinition x:Name="ColRail" Width="228"/><ColumnDefinition/></Grid.ColumnDefinitions>
 
     <!-- Navigation Rail lateral adaptável (colapsa para ícones em janelas estreitas) -->
-    <Border x:Name="RailBorder" Grid.Column="0" Background="{DynamicResource SurfaceHigh}" Margin="12,12,0,12" CornerRadius="24" Padding="12,16">
+    <Border x:Name="RailBorder" Grid.Column="0" Background="{DynamicResource SurfaceHigh}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" Margin="12,12,0,12" CornerRadius="24" Padding="11,14">
       <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <StackPanel x:Name="RailHeader" Margin="6,0,6,14">
+        <StackPanel x:Name="RailHeader" Margin="4,0,4,10">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <Border Width="12" Height="12" CornerRadius="6" Background="{DynamicResource Primary}" Margin="0,0,8,0"/>
-            <TextBlock x:Name="RailBrandSub" Text="Estilo &amp; Sistema" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
+            <Border Width="11" Height="11" CornerRadius="5.5" Background="{DynamicResource Primary}" Margin="0,0,8,0"/>
+            <TextBlock x:Name="RailBrandSub" Text="Estilo &amp; Sistema" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
           </StackPanel>
-          <TextBlock x:Name="RailBrandTitle" Text="Lumina&#x0a;Studio" FontSize="20" FontWeight="Bold" LineHeight="23" Margin="0,4,0,0" Foreground="{DynamicResource OnSurface}"/>
+          <TextBlock x:Name="RailBrandTitle" Text="Lumina Studio" FontSize="19" FontWeight="Bold" Margin="0,3,0,8" Foreground="{DynamicResource OnSurface}"/>
+          <!-- Busca Global Rápida (Ctrl+K) -->
+          <Border x:Name="GlobalSearchBox" CornerRadius="13" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" Padding="9,5">
+            <Grid>
+              <TextBlock x:Name="TxtGlobalSearchHint" Text="🔍 Buscar… (Ctrl+K)" FontSize="11.5" Foreground="{DynamicResource OnSurfaceVar}" IsHitTestVisible="False" VerticalAlignment="Center"/>
+              <TextBox x:Name="TxtGlobalSearch" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource OnSurface}" CaretBrush="{DynamicResource Primary}" FontSize="12"/>
+            </Grid>
+          </Border>
+          <Border x:Name="GlobalSearchPopup" Visibility="Collapsed" CornerRadius="14" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Primary}" BorderThickness="1" Padding="4" Margin="0,5,0,0" MaxHeight="200">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel x:Name="GlobalSearchList"/>
+            </ScrollViewer>
+          </Border>
         </StackPanel>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
           <StackPanel>
+            <TextBlock x:Name="RailGrp1" Text="VISUAL" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource OnSurfaceVar}" Opacity="0.68" Margin="10,2,0,3"/>
             <RadioButton x:Name="TabWall"   Style="{StaticResource Tab}" Tag="&#xE91B;" Content="Papéis de parede" ToolTip="Papéis de parede" GroupName="t" IsChecked="True"/>
             <RadioButton x:Name="TabColor"  Style="{StaticResource Tab}" Tag="&#xE790;" Content="Cores" ToolTip="Cores" GroupName="t"/>
             <RadioButton x:Name="TabIcons"  Style="{StaticResource Tab}" Tag="&#xE74C;" Content="Ícones e Dock" ToolTip="Ícones e Dock" GroupName="t"/>
             <RadioButton x:Name="TabUi"     Style="{StaticResource Tab}" Tag="&#xE771;" Content="Interface" ToolTip="Interface" GroupName="t"/>
+            <RadioButton x:Name="TabFont"   Style="{StaticResource Tab}" Tag="&#xE8D2;" Content="Fonte e cursor" ToolTip="Fonte e cursor" GroupName="t"/>
+
+            <TextBlock x:Name="RailGrp2" Text="SISTEMA &amp; ÁUDIO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource OnSurfaceVar}" Opacity="0.68" Margin="10,10,0,3"/>
             <RadioButton x:Name="TabAudio"  Style="{StaticResource Tab}" Tag="&#xE767;" Content="Som e Áudio FX" ToolTip="Som e Áudio FX" GroupName="t"/>
-            <RadioButton x:Name="TabCare"     Style="{StaticResource Tab}" Tag="&#xE9D9;" Content="Assistência" ToolTip="Assistência" GroupName="t"/>
+            <RadioButton x:Name="TabCare"   Style="{StaticResource Tab}" Tag="&#xE9D9;" Content="Assistência" ToolTip="Assistência" GroupName="t"/>
             <RadioButton x:Name="TabWindhawk" Style="{StaticResource Tab}" Tag="&#xE90F;" Content="Windhawk" ToolTip="Windhawk Hub" GroupName="t"/>
-            <RadioButton x:Name="TabFont"     Style="{StaticResource Tab}" Tag="&#xE8D2;" Content="Fonte e cursor" ToolTip="Fonte e cursor" GroupName="t"/>
+
+            <TextBlock x:Name="RailGrp3" Text="AVANÇADO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource OnSurfaceVar}" Opacity="0.68" Margin="10,10,0,3"/>
             <RadioButton x:Name="TabThemes" Style="{StaticResource Tab}" Tag="&#xE771;" Content="Temas e Backups" ToolTip="Temas e Backups" GroupName="t"/>
             <RadioButton x:Name="TabFix"    Style="{StaticResource Tab}" Tag="&#xEBE8;" Content="Correção de Bugs" ToolTip="Diagnóstico e Correção Automática de Bugs" GroupName="t"/>
             <RadioButton x:Name="TabDeps"   Style="{StaticResource Tab}" Tag="&#xE946;" Content="Sobre" ToolTip="Sobre o Lumina Studio" GroupName="t"/>
           </StackPanel>
         </ScrollViewer>
 
-        <StackPanel x:Name="RailFooter" Grid.Row="2" Margin="2,10,2,0">
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,7" Opacity="0.58">
+        <StackPanel x:Name="RailFooter" Grid.Row="2" Margin="2,8,2,0">
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,6" Opacity="0.58">
             <Border Width="6" Height="6" CornerRadius="3" Background="{DynamicResource Primary}" VerticalAlignment="Center" Margin="0,1,6,0"/>
             <TextBlock Text="created by: lzteamproject" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceVar}"/>
           </StackPanel>
-          <Border CornerRadius="16" Background="{DynamicResource Surface}" Padding="10,8" Margin="0,0,0,8">
-            <CheckBox x:Name="SwDark" Style="{StaticResource Switch}" Content="Escuro" Tag="Tema"/>
+          <Border CornerRadius="16" Background="{DynamicResource Surface}" Padding="10,7" Margin="0,0,0,6">
+            <CheckBox x:Name="SwDark" Style="{StaticResource Switch}" Content="Escuro" Tag="Ctrl+D"/>
           </Border>
-          <Button x:Name="BtnReapply" Style="{StaticResource PillTonal}" Content="Reaplicar"/>
+          <Button x:Name="BtnPresentationMode" Style="{StaticResource PillTonal}" Content="🎬 Modo Limpo" Margin="0,0,0,6" ToolTip="Oculta ícones da Área de Trabalho, silencia papel de parede e reduz efeitos para gravação/reunião"/>
+          <Button x:Name="BtnReapply" Style="{StaticResource PillTonal}" Content="Reaplicar (Ctrl+R)"/>
         </StackPanel>
       </Grid>
     </Border>
 
     <!-- Área principal à direita -->
     <Grid Grid.Column="1" Margin="14,12,14,12">
-      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+
+      <!-- Barra Superior de Status Vivo, Modos de Contexto & Desfazer (Ctrl+Z) -->
+      <Border x:Name="TopCommandBar" Grid.Row="0" CornerRadius="18" Background="{DynamicResource SurfaceHigh}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" Padding="12,7" Margin="0,0,0,10">
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Border Width="8" Height="8" CornerRadius="4" Background="{DynamicResource Primary}" Margin="0,0,8,0"/>
+            <TextBlock x:Name="TxtTopLiveStatus" Text="Lumina Studio v1.1.0 · Pronto" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnSurface}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          </StackPanel>
+          <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+            <Button x:Name="BtnCtxWork"   Style="{StaticResource PillTonal}" Content="💼 Trabalho" Padding="10,4" FontSize="11.5" Margin="0,0,5,0" ToolTip="Tema limpo, EQ Voz/Podcast e foco"/>
+            <Button x:Name="BtnCtxCinema" Style="{StaticResource PillTonal}" Content="🎬 Cinema"   Padding="10,4" FontSize="11.5" Margin="0,0,5,0" ToolTip="Escuro profundo, Dolby Cinema e PulseLyrics suave"/>
+            <Button x:Name="BtnCtxGamer"  Style="{StaticResource PillTonal}" Content="🎮 Gamer"    Padding="10,4" FontSize="11.5" Margin="0,0,5,0" ToolTip="EQ Gaming FPS, PulseLyrics Ultra-Light e modo desempenho"/>
+            <Button x:Name="BtnCtxNight"  Style="{StaticResource PillTonal}" Content="🌙 Noite"    Padding="10,4" FontSize="11.5" Margin="0,0,8,0" ToolTip="Escuro suave, cores calmas e Lo-Fi"/>
+            <Button x:Name="BtnUndo"      Style="{StaticResource PillTonal}" Content="↶ Desfazer" Padding="10,4" FontSize="11.5" IsEnabled="False" ToolTip="Desfazer última alteração (Ctrl+Z)"/>
+          </WrapPanel>
+        </Grid>
+      </Border>
 
       <!-- Prévia Viva Contextual (Mostra prévia geral quando ocioso, ou foco ao vivo no elemento sendo editado!) -->
-      <Border x:Name="HeroPreviewCard" Grid.Row="0" CornerRadius="24" Background="{DynamicResource SurfaceHigh}" Padding="12" Margin="0,0,0,12">
+      <Border x:Name="HeroPreviewCard" Grid.Row="1" CornerRadius="24" Background="{DynamicResource SurfaceHigh}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" Padding="12" Margin="0,0,0,12">
         <UniformGrid x:Name="HeroGrid" Columns="2">
           <Border CornerRadius="16" Height="156" ClipToBounds="True" Margin="0,0,8,0">
             <Grid>
@@ -470,11 +571,25 @@ function Get-Seed {
             </StackPanel>
             <TextBlock x:Name="PrevTitle" FontSize="18.5" FontWeight="SemiBold" Margin="0,6,0,0" Foreground="{DynamicResource OnSurface}" TextWrapping="Wrap"/>
             <TextBlock x:Name="PrevSub" FontSize="12.5" Margin="0,4,0,0" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap"/>
+            <!-- Mini-Player "Tocando Agora" ao vivo (Bridge 38372) -->
+            <Border x:Name="NowPlayingStrip" Visibility="Collapsed" CornerRadius="14" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" Padding="10,6" Margin="0,10,0,0">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource SecondaryContainer}" Margin="0,0,8,0">
+                  <TextBlock Text="♪" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource OnSecondaryContainer}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock x:Name="TxtNowPlayingTrack" Text="Tocando agora" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnSurface}" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock x:Name="TxtNowPlayingSub" Text="YouTube Music · Letras sincronizadas" FontSize="10.5" Foreground="{DynamicResource Primary}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <Button Grid.Column="2" x:Name="BtnNowPlayingPulse" Style="{StaticResource PillTonal}" Content="Estúdio" Padding="10,4" FontSize="11" Margin="8,0,0,0" VerticalAlignment="Center"/>
+              </Grid>
+            </Border>
           </StackPanel>
         </UniformGrid>
       </Border>
 
-      <Grid Grid.Row="1" x:Name="PageHost" ClipToBounds="True">
+      <Grid Grid.Row="2" x:Name="PageHost" ClipToBounds="True">
       <!-- Papéis de parede -->
       <ScrollViewer x:Name="PageWall" VerticalScrollBarVisibility="Auto">
         <StackPanel>
@@ -519,7 +634,9 @@ function Get-Seed {
                 <TextBlock Text="Reação ao beat / Grain / Shake" FontSize="12.5" FontWeight="SemiBold" Margin="2,6,0,6" Foreground="{DynamicResource OnSurfaceVar}"/>
                 <WrapPanel x:Name="KineticFxList"/>
                 <WrapPanel Margin="0,8,0,0">
-                  <Button x:Name="BtnPulseAllSettings" Style="{StaticResource Pill}" Content="⚙ Todas as Configurações (16 seções)" Margin="0,0,8,6"/>
+                  <Button x:Name="BtnPulseAllSettings" Style="{StaticResource Pill}" Content="⚙ Todas as Configurações (17 seções)" Margin="0,0,8,6"/>
+                  <Button x:Name="BtnPulseTestBeat" Style="{StaticResource PillTonal}" Content="⚡ Testar Batida" Margin="0,0,8,6" ToolTip="Envia um pulso de teste ao vivo para ver a reação do PulseLyrics"/>
+                  <Button x:Name="BtnPulseTestWord" Style="{StaticResource PillTonal}" Content="✨ Testar Palavra FX" Margin="0,0,8,6" ToolTip="Dispara efeitos cinéticos (love ♥, fire, rain, spin) no papel de parede"/>
                   <Button x:Name="BtnKineticBg" Style="{StaticResource PillTonal}" Content="Trocar fundo (auto 3440×1440)" Margin="0,0,8,6"/>
                   <Button x:Name="BtnKineticPng" Style="{StaticResource PillTonal}" Content="Trocar personagem PNG" Margin="0,0,8,6"/>
                   <Button x:Name="BtnOpenLiveCaptions" Style="{StaticResource PillTonal}" Content="Legendas ao Vivo" Margin="0,0,0,6"/>
@@ -554,12 +671,64 @@ function Get-Seed {
               </StackPanel>
             </StackPanel>
           </Border>
+          <!-- Rotação Automática / Dia & Noite + Busca e Filtros de Papéis de Parede -->
+          <Border CornerRadius="24" Background="{DynamicResource SurfaceHigh}" Padding="18,14" Margin="0,0,0,12">
+            <StackPanel>
+              <TextBlock Text="Rotação Automática &amp; Biblioteca" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
+              <CheckBox x:Name="SwWallRotate" Style="{StaticResource Switch}" Margin="0,6,0,6"
+                        Content="Alternar automaticamente entre Favoritos (ou Dia/Noite)"
+                        Tag="Troca o papel de parede automaticamente no intervalo abaixo ou acompanha o tema Claro/Escuro"/>
+              <WrapPanel x:Name="WallRotateIntList" Margin="0,0,0,8"/>
+              <Grid Margin="0,2,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Border CornerRadius="14" Background="{DynamicResource Surface}" Padding="12,6" Margin="0,0,10,0">
+                  <Grid>
+                    <TextBlock x:Name="TxtWallSearchHint" Text="🔍 Filtrar papéis de parede por nome…" FontSize="12.5" Foreground="{DynamicResource OnSurfaceVar}" IsHitTestVisible="False" VerticalAlignment="Center"/>
+                    <TextBox x:Name="TxtWallSearch" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource OnSurface}" CaretBrush="{DynamicResource Primary}" FontSize="12.5"/>
+                  </Grid>
+                </Border>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Button x:Name="BtnWallFiltAll"    Style="{StaticResource Pill}"      Content="Todos" Margin="0,0,4,0"/>
+                  <Button x:Name="BtnWallFiltFav"    Style="{StaticResource PillTonal}" Content="★ Favoritos" Margin="0,0,4,0"/>
+                  <Button x:Name="BtnWallFiltWE"     Style="{StaticResource PillTonal}" Content="WE" Margin="0,0,4,0"/>
+                  <Button x:Name="BtnWallFiltStatic" Style="{StaticResource PillTonal}" Content="Imagens"/>
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </Border>
           <WrapPanel x:Name="WEList"/>
           <Grid Margin="4,18,0,8">
             <TextBlock Text="Imagens" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Primary}" VerticalAlignment="Center"/>
             <Button x:Name="BtnAddImg" Style="{StaticResource Pill}" Content="+ Escolher imagem" HorizontalAlignment="Right"/>
           </Grid>
-          <WrapPanel x:Name="StaticList" Margin="0,0,0,16"/>
+          <WrapPanel x:Name="StaticList" Margin="0,0,0,14"/>
+          <!-- Galeria Online 4K / Ultrawide (Wallhaven API) -->
+          <Border CornerRadius="24" Background="{DynamicResource SurfaceHigh}" Padding="18,14" Margin="0,0,0,16">
+            <StackPanel>
+              <Grid Margin="0,0,0,8">
+                <StackPanel>
+                  <TextBlock Text="🌐 Galeria Online de Wallpapers 4K / Ultrawide (Wallhaven)" FontSize="15.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
+                  <TextBlock x:Name="TxtWhGalleryInfo" Text="Baixe papéis de parede na proporção exata do seu monitor e aplique no Windows ou no modo Idle do PulseLyrics com 1 clique" FontSize="12" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap"/>
+                </StackPanel>
+                <Button x:Name="BtnWhGalleryLoad" Style="{StaticResource Pill}" Content="Buscar Online" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+              </Grid>
+              <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Border CornerRadius="14" Background="{DynamicResource Surface}" Padding="12,6" Margin="0,0,10,0">
+                  <Grid>
+                    <TextBlock x:Name="TxtWhGalleryHint" Text="Pesquisar (ex: cyberpunk, anime night, minimal, space, nature)…" FontSize="12.5" Foreground="{DynamicResource OnSurfaceVar}" IsHitTestVisible="False" VerticalAlignment="Center"/>
+                    <TextBox x:Name="TxtWhGalleryQuery" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource OnSurface}" CaretBrush="{DynamicResource Primary}" FontSize="12.5"/>
+                  </Grid>
+                </Border>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                  <Button x:Name="BtnWhGalAll"     Style="{StaticResource Pill}"      Content="Todos" Margin="0,0,4,0"/>
+                  <Button x:Name="BtnWhGalAnime"   Style="{StaticResource PillTonal}" Content="Anime" Margin="0,0,4,0"/>
+                  <Button x:Name="BtnWhGalMinimal" Style="{StaticResource PillTonal}" Content="Minimal"/>
+                </StackPanel>
+              </Grid>
+              <WrapPanel x:Name="WallhavenGrid"/>
+            </StackPanel>
+          </Border>
         </StackPanel>
       </ScrollViewer>
 
@@ -734,6 +903,32 @@ function Get-Seed {
           <Border CornerRadius="20" Background="{DynamicResource SurfaceHigh}" Padding="16,12" Margin="0,6,0,0">
             <CheckBox x:Name="SwHideSearchBanner" Style="{StaticResource Switch}" Content="Ocultar aviso de indexação na Pesquisa" Tag="Remove a barra 'A indexação de pesquisa foi desativada' no rodapé da Pesquisa"/>
           </Border>
+          <!-- Customizador da Tela de Bloqueio (Lock Screen) -->
+          <TextBlock Text="Tela de Bloqueio (Lock Screen)" FontSize="16" FontWeight="SemiBold" Margin="4,22,0,4" Foreground="{DynamicResource Primary}"/>
+          <TextBlock Text="Escolha uma imagem independente para a tela de bloqueio do Windows 11 ou restaure o padrão sincronizado" FontSize="12.5" Margin="4,0,0,10" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap"/>
+          <Border CornerRadius="20" Background="{DynamicResource SurfaceHigh}" Padding="16,12" Margin="0,0,0,10">
+            <StackPanel>
+              <TextBlock x:Name="TxtLockImgStatus" Text="Usando imagem padrão / sincronizada com o papel de parede" FontSize="12" Foreground="{DynamicResource OnSurfaceVar}" Margin="0,0,0,8" TextTrimming="CharacterEllipsis"/>
+              <WrapPanel>
+                <Button x:Name="BtnLockPickImg" Style="{StaticResource Pill}" Content="Escolher imagem da Tela de Bloqueio" Margin="0,0,8,4"/>
+                <Button x:Name="BtnLockResetImg" Style="{StaticResource PillTonal}" Content="Sincronizar com papel de parede" Margin="0,0,0,4"/>
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- Gerenciador Visual da Lista de Jogos (Modo Jogo Automático + D3D Fullscreen) -->
+          <TextBlock Text="Modo Jogo Automático (D3D Fullscreen + Lista Personalizada)" FontSize="16" FontWeight="SemiBold" Margin="4,22,0,4" Foreground="{DynamicResource Primary}"/>
+          <TextBlock Text="Detecta automaticamente qualquer jogo em tela cheia DirectX/Vulkan e os executáveis abaixo para pausar efeitos pesados" FontSize="12.5" Margin="4,0,0,10" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap"/>
+          <Border CornerRadius="20" Background="{DynamicResource SurfaceHigh}" Padding="16,12" Margin="0,0,0,10">
+            <StackPanel>
+              <WrapPanel Margin="0,0,0,8">
+                <Button x:Name="BtnAddGameExe" Style="{StaticResource Pill}" Content="+ Adicionar jogo (.exe)" Margin="0,0,8,4"/>
+                <Button x:Name="BtnAddGameName" Style="{StaticResource PillTonal}" Content="+ Digitar processo" Margin="0,0,8,4"/>
+              </WrapPanel>
+              <TextBlock Text="Clique direito em qualquer chip abaixo para remover da lista personalizada:" FontSize="11.5" Foreground="{DynamicResource OnSurfaceVar}" Margin="2,0,0,6"/>
+              <WrapPanel x:Name="GameListWrap"/>
+            </StackPanel>
+          </Border>
           <TextBlock Text="Personalizar este App (Lumina Studio)" FontSize="16" FontWeight="SemiBold" Margin="4,22,0,4" Foreground="{DynamicResource Primary}"/>
           <TextBlock Text="Customiza a parte interna do próprio app: prévia, barra lateral e animações" FontSize="12.5" Margin="4,0,0,10" Foreground="{DynamicResource OnSurfaceVar}"/>
           <Border CornerRadius="20" Background="{DynamicResource SurfaceHigh}" Padding="16,12" Margin="0,0,0,10">
@@ -845,6 +1040,8 @@ function Get-Seed {
                 <UniformGrid x:Name="EqBandGrid" Columns="10" MinWidth="460"/>
               </ScrollViewer>
               <WrapPanel HorizontalAlignment="Right">
+                <Button x:Name="BtnFxTestStereo" Style="{StaticResource PillTonal}" Content="🔊 Testar L/R + Grave" Margin="0,0,8,4" ToolTip="Reproduz um teste estéreo Esquerda → Direita → Sub-Grave 72Hz para validar seu EQ e balanço"/>
+                <Button x:Name="BtnFxSavePreset" Style="{StaticResource PillTonal}" Content="★ Salvar Preset" Margin="0,0,8,4"/>
                 <Button x:Name="BtnFxReset" Style="{StaticResource PillTonal}" Content="Resetar Flat" Margin="0,0,8,4"/>
                 <Button x:Name="BtnFxApply" Style="{StaticResource Pill}" Content="Aplicar Áudio FX agora" Margin="0,0,0,4"/>
               </WrapPanel>
@@ -870,8 +1067,36 @@ function Get-Seed {
                 <Button x:Name="BtnPlgDts" Style="{StaticResource PillTonal}" Content="DTS Sound Unbound (Store)" Margin="0,0,8,8"/>
               </WrapPanel>
               <Border CornerRadius="14" Background="{DynamicResource Surface}" Padding="12,8" Margin="0,2,0,0">
-                <TextBlock Text="✦ Em breve: suporte integrado a Modificador de Voz (Voice Changer) — por enquanto focado em qualidade de áudio, espacialidade e Surround 7.1." FontSize="11.5" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap"/>
+                <TextBlock Text="✦ Áudio Espacial 100% balanceado (L+R) + Microfone/Voz FX e Mixer por Aplicativo logo abaixo." FontSize="11.5" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap"/>
               </Border>
+            </StackPanel>
+          </Border>
+
+          <!-- Microfone & Voz FX (Equalizer APO — Entrada) -->
+          <Border CornerRadius="24" Background="{DynamicResource SurfaceHigh}" Padding="18,14" Margin="0,0,0,12">
+            <StackPanel>
+              <Grid Margin="0,0,0,6">
+                <StackPanel>
+                  <TextBlock Text="🎙️ Microfone &amp; Voz FX (Tempo Real)" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
+                  <TextBlock x:Name="TxtMicVoiceDesc" Text="Filtros profissionais de voz para Discord, chamadas e gravações via Equalizer APO (Stage: capture)" FontSize="12" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap"/>
+                </StackPanel>
+                <Button x:Name="BtnOpenMicProps" Style="{StaticResource PillTonal}" Content="Ouvir / Config. Mic" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+              </Grid>
+              <WrapPanel x:Name="MicVoicePresetList" Margin="0,4,0,0"/>
+            </StackPanel>
+          </Border>
+
+          <!-- Mixer de Volume por Aplicativo (CoreAudio) -->
+          <Border CornerRadius="24" Background="{DynamicResource SurfaceHigh}" Padding="18,14" Margin="0,0,0,16">
+            <StackPanel>
+              <Grid Margin="0,0,0,8">
+                <StackPanel>
+                  <TextBlock Text="🎚️ Mixer de Volume por Aplicativo" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
+                  <TextBlock Text="Controle o volume individual de YouTube Music, Spotify, Discord, jogos e navegador em tempo real" FontSize="12" Foreground="{DynamicResource OnSurfaceVar}" TextWrapping="Wrap"/>
+                </StackPanel>
+                <Button x:Name="BtnMixerRefresh" Style="{StaticResource PillTonal}" Content="Atualizar apps" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+              </Grid>
+              <StackPanel x:Name="AppMixerList"/>
             </StackPanel>
           </Border>
         </StackPanel>
@@ -907,6 +1132,21 @@ function Get-Seed {
                   <Border x:Name="CareFeedbackPill" Visibility="Collapsed" HorizontalAlignment="Left" CornerRadius="12" Padding="10,4" Margin="0,8,0,0" Background="{DynamicResource SecondaryContainer}">
                     <TextBlock x:Name="TxtCareFeedback" Text="" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnSecondaryContainer}"/>
                   </Border>
+                  <!-- Medidores Visuais em Tempo Real (CPU, RAM e Disco) -->
+                  <UniformGrid Columns="3" Margin="0,10,0,0">
+                    <StackPanel Margin="0,0,10,0">
+                      <Grid Margin="0,0,0,3"><TextBlock Text="CPU" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceVar}"/><TextBlock x:Name="TxtCareCpuPct" Text="--%" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right" Foreground="{DynamicResource Primary}"/></Grid>
+                      <Border Height="6" CornerRadius="3" Background="{DynamicResource Surface}"><Border x:Name="CareCpuBar" Height="6" Width="12" CornerRadius="3" HorizontalAlignment="Left" Background="{DynamicResource Primary}"/></Border>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,10,0">
+                      <Grid Margin="0,0,0,3"><TextBlock Text="RAM" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceVar}"/><TextBlock x:Name="TxtCareRamPct" Text="--%" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right" Foreground="{DynamicResource Primary}"/></Grid>
+                      <Border Height="6" CornerRadius="3" Background="{DynamicResource Surface}"><Border x:Name="CareRamBar" Height="6" Width="12" CornerRadius="3" HorizontalAlignment="Left" Background="{DynamicResource Primary}"/></Border>
+                    </StackPanel>
+                    <StackPanel>
+                      <Grid Margin="0,0,0,3"><TextBlock Text="Disco C:" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceVar}"/><TextBlock x:Name="TxtCareDiskPct" Text="--%" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right" Foreground="{DynamicResource Primary}"/></Grid>
+                      <Border Height="6" CornerRadius="3" Background="{DynamicResource Surface}"><Border x:Name="CareDiskBar" Height="6" Width="12" CornerRadius="3" HorizontalAlignment="Left" Background="{DynamicResource Primary}"/></Border>
+                    </StackPanel>
+                  </UniformGrid>
                 </StackPanel>
               </Grid>
               <ProgressBar x:Name="CareActionBar" Height="4" Margin="4,10,4,0" Visibility="Collapsed" IsIndeterminate="True" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Primary}"/>
@@ -1131,6 +1371,7 @@ function Get-Seed {
                   </Border>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="BtnWhFilterAll" Style="{StaticResource Pill}"      Content="Todos" Margin="0,0,4,0"/>
+                    <Button x:Name="BtnWhFilter62"  Style="{StaticResource PillTonal}" Content="★ Padrão (62)" Margin="0,0,4,0"/>
                     <Button x:Name="BtnWhFilterOn"  Style="{StaticResource PillTonal}" Content="Ativos" Margin="0,0,4,0"/>
                     <Button x:Name="BtnWhFilterOff" Style="{StaticResource PillTonal}" Content="Inativos"/>
                   </StackPanel>
@@ -1205,7 +1446,8 @@ function Get-Seed {
                     </Grid>
                   </Border>
                   <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Button x:Name="BtnWhCatRefresh" Style="{StaticResource PillTonal}" Content="Atualizar catálogo" Margin="0,0,6,0"/>
+                    <Button x:Name="BtnWhCatOnly62"     Style="{StaticResource PillTonal}" Content="★ Padrão (62)" Margin="0,0,6,0"/>
+                    <Button x:Name="BtnWhCatRefresh"    Style="{StaticResource PillTonal}" Content="Atualizar catálogo" Margin="0,0,6,0"/>
                     <Button x:Name="BtnWhCatTogglePane" Style="{StaticResource Pill}" Content="Detalhes"/>
                   </StackPanel>
                 </Grid>
@@ -1350,6 +1592,20 @@ function Get-Seed {
             </StackPanel>
           </Border>
 
+          <!-- Galeria de Perfis .lumina Curados (1 Clique) -->
+          <Border CornerRadius="24" Background="{DynamicResource SurfaceHigh}" Padding="18,14" Margin="0,0,0,14">
+            <StackPanel>
+              <TextBlock Text="✨ Perfis .lumina Curados Prontos (1 Clique)" FontSize="15.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}"/>
+              <TextBlock Text="Combos prontos de paleta, cantos, vidro, dock e Áudio FX para transformar todo o visual instantaneamente" FontSize="12" Foreground="{DynamicResource OnSurfaceVar}" Margin="0,2,0,10" TextWrapping="Wrap"/>
+              <WrapPanel>
+                <Button x:Name="BtnProfOled"  Style="{StaticResource PillTonal}" Content="🌌 OLED Minimal" Margin="0,0,8,6"/>
+                <Button x:Name="BtnProfAnime" Style="{StaticResource PillTonal}" Content="🌸 Anime Pastel" Margin="0,0,8,6"/>
+                <Button x:Name="BtnProfCyber" Style="{StaticResource PillTonal}" Content="🧊 Cyber Glass"  Margin="0,0,8,6"/>
+                <Button x:Name="BtnProfMac"   Style="{StaticResource PillTonal}" Content="🍎 macOS Clean"  Margin="0,0,0,6"/>
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+
           <TextBlock Text="Predefinidos" FontSize="16" FontWeight="SemiBold" Margin="4,6,0,10" Foreground="{DynamicResource Primary}"/>
           <WrapPanel x:Name="PresetList"/>
           <StackPanel Margin="4,16,0,10">
@@ -1359,7 +1615,7 @@ function Get-Seed {
               <Button x:Name="BtnSaveTheme" Style="{StaticResource Pill}" Content="+ Salvar tema atual" Margin="0,0,8,6"/>
               <Button x:Name="BtnImport" Style="{StaticResource PillTonal}" Content="Importar" Margin="0,0,8,6"/>
               <Button x:Name="BtnExport" Style="{StaticResource PillTonal}" Content="Exportar" Margin="0,0,8,6"/>
-              <Button x:Name="BtnExportPkg" Style="{StaticResource PillTonal}" Content="Pacote .zip" Margin="0,0,8,6"/>
+              <Button x:Name="BtnExportPkg" Style="{StaticResource PillTonal}" Content="Perfil .lumina" Margin="0,0,8,6" ToolTip="Exporta um perfil completo (.lumina) com Temas, Áudio FX, PulseLyrics e Windhawk"/>
             </WrapPanel>
           </StackPanel>
           <WrapPanel x:Name="SavedList" Margin="0,0,0,16"/>
@@ -1458,7 +1714,7 @@ function Get-Seed {
 
                 <TextBlock Text="Lumina Studio" FontSize="34" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,12">
-                  <TextBlock x:Name="TxtUpdBadge" Text="v1.0.2" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}" Margin="0,0,8,0"/>
+                  <TextBlock x:Name="TxtUpdBadge" Text="v1.1.0" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Primary}" Margin="0,0,8,0"/>
                   <TextBlock x:Name="TxtUpdCurrent" Text="· created by lzteamproject · Windows 11" FontSize="12.5" Foreground="#C8CAD8"/>
                 </StackPanel>
 
@@ -1654,7 +1910,7 @@ function Get-Seed {
       </Grid>
 
       <!-- Feedback limpo flutuante (apenas "Aplicando…" com spinner ou "✓ Aplicado", sem logs desnecessários) -->
-      <Border x:Name="StatusPill" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,10"
+      <Border x:Name="StatusPill" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,10"
               CornerRadius="18" Padding="14,7" Background="{DynamicResource SecondaryContainer}" Visibility="Collapsed" Opacity="0" IsHitTestVisible="False">
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <Ellipse x:Name="StatusSpinner" Width="14" Height="14" Stroke="{DynamicResource OnSecondaryContainer}" StrokeThickness="2" StrokeDashArray="5,3" Margin="0,0,8,0" RenderTransformOrigin="0.5,0.5">
@@ -1830,6 +2086,10 @@ function Update-Theme {
         if ($hwnd -ne [IntPtr]::Zero) {
             $darkBar = if ($cfg.modo -eq 'claro') { 0 } else { 1 }
             [void][EstiloWin]::DwmSetWindowAttribute($hwnd, 20, [ref]$darkBar, 4)
+            $mica = 2 # DWMSBT_MAINWINDOW (Mica nativo Windows 11)
+            [void][EstiloWin]::DwmSetWindowAttribute($hwnd, 38, [ref]$mica, 4)
+            $round = 2 # DWMWCP_ROUND
+            [void][EstiloWin]::DwmSetWindowAttribute($hwnd, 33, [ref]$round, 4)
         }
     } catch { }
 }
@@ -1837,6 +2097,10 @@ $win.Add_SourceInitialized({
     $hwnd = (New-Object Windows.Interop.WindowInteropHelper $win).Handle
     $darkBar = if ($cfg.modo -eq 'claro') { 0 } else { 1 }
     [void][EstiloWin]::DwmSetWindowAttribute($hwnd, 20, [ref]$darkBar, 4)
+    $mica = 2
+    [void][EstiloWin]::DwmSetWindowAttribute($hwnd, 38, [ref]$mica, 4)
+    $round = 2
+    [void][EstiloWin]::DwmSetWindowAttribute($hwnd, 33, [ref]$round, 4)
 })
 
 # ---------------- prévia ----------------
@@ -2325,17 +2589,34 @@ function Export-Theme {
     $d | ConvertTo-Json | Set-Content $dlg.FileName -Encoding UTF8; Set-Status "Tema exportado para $($dlg.FileName)."
 }
 function Import-Theme {
-    $dlg = New-Object System.Windows.Forms.OpenFileDialog; $dlg.Filter = 'Tema (*.json)|*.json'; $dlg.Title = 'Importar tema'; $dlg.Multiselect = $true
+    $dlg = New-Object System.Windows.Forms.OpenFileDialog
+    $dlg.Filter = 'Perfil Lumina ou Tema (*.lumina;*.zip;*.json)|*.lumina;*.zip;*.json'
+    $dlg.Title = 'Importar perfil completo (.lumina) ou tema (.json)'
+    $dlg.Multiselect = $true
     if ($dlg.ShowDialog() -ne 'OK') { return }
     New-Item -ItemType Directory -Force $temasDir | Out-Null
-    $n = 0
+    $n = 0; $profApplied = $false
     foreach ($p in $dlg.FileNames) {
+        $ext = [IO.Path]::GetExtension($p).ToLowerInvariant()
+        if ($ext -in @('.lumina', '.zip')) {
+            try {
+                $imp = Import-FullThemePackage $p $temaChaves
+                if ($imp -and $imp.Count -gt 0) {
+                    Apply-Theme $imp
+                    if ($imp.Contains('audioFx') -and $imp.audioFx) { try { [void](Apply-AudioFxDsp $imp.audioFx) } catch {} }
+                    $profApplied = $true; $n++
+                }
+            } catch { Set-Status "Erro ao importar perfil: $($_.Exception.Message)" }
+            continue
+        }
         try { $j = Get-Content $p -Raw -Encoding UTF8 | ConvertFrom-Json } catch { continue }
-        $d = [ordered]@{}; foreach ($pp in $j.PSObject.Properties) { if ($temaChaves -contains $pp.Name) { $d[$pp.Name] = $pp.Value } }   # só chaves conhecidas
+        $d = [ordered]@{}; foreach ($pp in $j.PSObject.Properties) { if ($temaChaves -contains $pp.Name) { $d[$pp.Name] = $pp.Value } }
         if ($d.Count -eq 0) { continue }
         $d | ConvertTo-Json | Set-Content (Join-Path $temasDir ([IO.Path]::GetFileName($p))) -Encoding UTF8; $n++
     }
-    Update-Themes; Set-Status "$n tema(s) importado(s) para 'Meus temas'."
+    Update-Themes
+    if ($profApplied) { Show-AppliedStatus 'Perfil completo (.lumina) importado e aplicado!' }
+    else { Set-Status "$n tema(s) importado(s) para 'Meus temas'." }
 }
 function Remove-Theme($name) {
     $r = [Windows.MessageBox]::Show("Apagar o tema '$name'?", 'Apagar tema', 'YesNo', 'Question')
@@ -2501,8 +2782,42 @@ function New-WallCard($title, $imgPath, $tag, $selected) {
         } catch { }
     }
     [void]$sp.Children.Add($ib)
-    $tb = New-Object Windows.Controls.TextBlock; $tb.Text = $title; $tb.Margin = Th '6,6,6,2'; $tb.TextTrimming = 'CharacterEllipsis'; $tb.FontSize = 12.5
-    $tb.Foreground = $win.Resources['OnSurface']; [void]$sp.Children.Add($tb)
+    $botRow = New-Object Windows.Controls.Grid; $botRow.Margin = Th '6,6,4,2'
+    $cA = New-Object Windows.Controls.ColumnDefinition; $cA.Width = New-Object Windows.GridLength(1, [Windows.GridUnitType]::Star)
+    $cB = New-Object Windows.Controls.ColumnDefinition; $cB.Width = [Windows.GridLength]::Auto
+    [void]$botRow.ColumnDefinitions.Add($cA); [void]$botRow.ColumnDefinitions.Add($cB)
+    $tb = New-Object Windows.Controls.TextBlock; $tb.Text = $title; $tb.TextTrimming = 'CharacterEllipsis'; $tb.FontSize = 12.5; $tb.VerticalAlignment = 'Center'
+    $tb.Foreground = $win.Resources['OnSurface']; [Windows.Controls.Grid]::SetColumn($tb, 0); [void]$botRow.Children.Add($tb)
+
+    # Estrela de Favorito clicável em cada papel de parede
+    $favArr = @(); if ($cfg.wallFavoritos) { $favArr = @($cfg.wallFavoritos) }
+    $isFav = ($favArr -contains $tag.path)
+    $star = New-Object Windows.Controls.TextBlock; $star.Text = if ($isFav) { '★' } else { '☆' }; $star.FontSize = 14; $star.Margin = Th '4,0,2,0'; $star.Cursor = $hand; $star.VerticalAlignment = 'Center'
+    $star.Foreground = if ($isFav) { $win.Resources['Primary'] } else { $win.Resources['OnSurfaceVar'] }
+    $star.ToolTip = 'Favoritar / desfavoritar papel de parede'
+    $star.Tag = $tag.path
+    $star.Add_MouseLeftButtonUp({
+        param($s, $e); $e.Handled = $true
+        $p = [string]$s.Tag
+        $curFavs = New-Object System.Collections.Generic.List[string]
+        if ($script:cfg.wallFavoritos) { foreach ($x in @($script:cfg.wallFavoritos)) { if ($x) { $curFavs.Add("$x") } } }
+        if ($curFavs.Contains($p)) {
+            [void]$curFavs.Remove($p); $s.Text = '☆'; $s.Foreground = $win.Resources['OnSurfaceVar']
+            Show-AppliedStatus 'Removido dos favoritos'
+        } else {
+            $curFavs.Add($p); $s.Text = '★'; $s.Foreground = $win.Resources['Primary']
+            Show-AppliedStatus 'Adicionado aos ★ Favoritos!'
+        }
+        Set-CfgSafe 'wallFavoritos' $curFavs.ToArray()
+        Save-Config
+    })
+    [Windows.Controls.Grid]::SetColumn($star, 1); [void]$botRow.Children.Add($star)
+    [void]$sp.Children.Add($botRow)
+
+    $card.BorderThickness = New-Object Windows.Thickness($(if ($selected) { 1.5 } else { 1 }))
+    $card.BorderBrush = if ($selected) { $win.Resources['Primary'] } else { $win.Resources['Outline'] }
+    $card.Add_MouseEnter({ $this.BorderBrush = $win.Resources['Primary'] })
+    $card.Add_MouseLeave({ if ($this.Tag.path -ne $script:curWE) { $this.BorderBrush = $win.Resources['Outline'] } })
     $card.Child = $sp
     $card.Add_MouseLeftButtonUp($pickHandler)
     $card
@@ -2640,7 +2955,7 @@ $swMap = [ordered]@{ SwMenu = 'menuExpressive'; SwNotif = 'notifExpressive'; SwW
                      SwSearch = 'pesquisaExpressive'; SwHideSearchBanner = 'ocultarAvisoPesquisa'; SwShowPreview = 'mostrarPreviaApp'; SwExplorer = 'explorerExpressive'; SwExtras = 'extrasExpressive'; SwFolders = 'pastasMonet'; SwLock = 'bloqueioMonet'
                      SwSounds = 'sonsMonet'; SwTerminal = 'appsTerminal'; SwBrave = 'appsBrave'; SwCode = 'appsCode'; SwGame = 'modoJogoAuto' }
 function Sync-Switches { foreach ($s in $swMap.Keys) { $ui[$s].IsChecked = ($cfg[$swMap[$s]] -ne $false) } }
-foreach ($s in $swMap.Keys) { $ui[$s].Add_Click({ $script:cfg[$swMap[$this.Name]] = [bool]$this.IsChecked; Save-Config; if ($this.Name -eq 'SwShowPreview') { Update-Preview } }) }
+foreach ($s in $swMap.Keys) { $ui[$s].Add_Click({ $script:cfg[$swMap[$this.Name]] = [bool]$this.IsChecked; Save-Config; if ($this.Name -eq 'SwShowPreview') { Update-Preview; Update-ResponsiveLayout } }) }
 Sync-Switches
 $ui.BtnSaveTheme.Add_Click({ Save-Theme })
 $ui.BtnExport.Add_Click({ Export-Theme })
@@ -2923,14 +3238,18 @@ $ui.SwTray.Add_Click({
     }
 })
 
-# Exportar Pacote .zip (#11)
+# Exportar Perfil Completo (.lumina / .zip)
 $ui.BtnExportPkg.Add_Click({
-    $dlg = New-Object System.Windows.Forms.SaveFileDialog; $dlg.Filter = 'Pacote Monet (*.zip)|*.zip'; $dlg.FileName = 'Meu-Pacote-Monet.zip'; $dlg.Title = 'Exportar pacote completo'
+    $dlg = New-Object System.Windows.Forms.SaveFileDialog
+    $dlg.Filter = 'Perfil Completo Lumina (*.lumina)|*.lumina|Pacote ZIP (*.zip)|*.zip'
+    $dlg.FileName = 'Meu-Perfil-Lumina.lumina'
+    $dlg.Title = 'Exportar perfil completo (Temas + Áudio FX + PulseLyrics + Windhawk)'
     if ($dlg.ShowDialog() -ne 'OK') { return }
     try {
         Export-FullThemePackage $script:cfg $temaChaves $dlg.FileName
-        Set-Status "Pacote completo exportado para $($dlg.FileName)."
-    } catch { Set-Status "Erro ao exportar pacote: $($_.Exception.Message)" }
+        Show-AppliedStatus "Perfil completo exportado!"
+        Set-Status "Perfil completo salvo em $($dlg.FileName) (para importar, clique em 'Importar')."
+    } catch { Set-Status "Erro ao exportar perfil: $($_.Exception.Message)" }
 })
 
 # Backups no HD (#9)
@@ -3768,6 +4087,17 @@ function Render-CareSnapshot($snap) {
             $lbl = if ($sa.Enabled) { "$($sa.Name) · Ativo" } else { "$($sa.Name) · Pausado" }
             [void]$ui.CareStartupList.Children.Add((New-Chip $lbl $sa.Enabled @{ kind = 'carestart'; name = $sa.Name; enabled = $sa.Enabled }))
         }
+        # Atualiza barras animadas de CPU, RAM e Disco C: no Hero
+        try {
+            $m = Get-LiveSystemMeters
+            $ui.TxtCareCpuPct.Text  = "$($m.CpuPct)%"
+            $ui.TxtCareRamPct.Text  = "$($m.RamPct)%"
+            $ui.TxtCareDiskPct.Text = "$($m.DiskPct)%"
+            $maxW = 140.0
+            $ui.CareCpuBar.BeginAnimation([Windows.FrameworkElement]::WidthProperty,  (New-Object Windows.Media.Animation.DoubleAnimation([Math]::Max(8, $maxW * $m.CpuPct / 100.0),  [Windows.Duration]([TimeSpan]::FromMilliseconds(420)))))
+            $ui.CareRamBar.BeginAnimation([Windows.FrameworkElement]::WidthProperty,  (New-Object Windows.Media.Animation.DoubleAnimation([Math]::Max(8, $maxW * $m.RamPct / 100.0),  [Windows.Duration]([TimeSpan]::FromMilliseconds(420)))))
+            $ui.CareDiskBar.BeginAnimation([Windows.FrameworkElement]::WidthProperty, (New-Object Windows.Media.Animation.DoubleAnimation([Math]::Max(8, $maxW * $m.DiskPct / 100.0), [Windows.Duration]([TimeSpan]::FromMilliseconds(420)))))
+        } catch {}
         Pulse-CareSuccess
     } catch { $ui.TxtCareSummary.Text = "Erro: $($_.Exception.Message)" }
 }
@@ -4029,19 +4359,47 @@ function Show-WhCatalogDetails($cm) {
     $ui.BtnWhCatDetInstall.Content = if ($cm.Installed) { 'Desinstalar mod' } else { 'Baixar e Instalar' }
     $ui.BtnWhCatDetInstall.Style   = if ($cm.Installed) { $win.Resources['PillTonal'] } else { $win.Resources['Pill'] }
 
-    # Busca foto oficial + "Como funciona" do mod selecionado
-    $det = Get-WindhawkCatalogModDetails $cm.Id
-    $ui.TxtWhCatPropProc.Text = $det.Include
-    $ui.TxtWhCatDetHow.Text   = if ($det.HowItWorks) { $det.HowItWorks } else { $cm.Desc }
-    $bmp = Get-WhPreviewBitmap $det.PreviewUrl 520
-    if ($bmp) {
-        $ui.ImgWhCatPreview.Source = $bmp
-        $ui.TxtWhCatPreviewFallback.Visibility = 'Collapsed'
-    } else {
-        $ui.ImgWhCatPreview.Source = $null
-        $ui.TxtWhCatPreviewFallback.Text = "$($cm.Name)`n(Sem imagem oficial no README)"
-        $ui.TxtWhCatPreviewFallback.Visibility = 'Visible'
-    }
+    # Busca assíncrona em segundo plano (zero travamento da interface ao clicar nos mods!)
+    $script:whDetReqId = if ($script:whDetReqId) { $script:whDetReqId + 1 } else { 1 }
+    $reqId = $script:whDetReqId
+    $hubScript = Join-Path $PSScriptRoot 'windhawk-hub.ps1'
+    $psJob = [PowerShell]::Create()
+    [void]$psJob.AddScript({
+        param($hubPath, $modId)
+        . $hubPath
+        Get-WindhawkCatalogModDetails $modId
+    }).AddArgument($hubScript).AddArgument($cm.Id)
+    $handle = $psJob.BeginInvoke()
+
+    $dt = New-Object Windows.Threading.DispatcherTimer
+    $dt.Interval = [TimeSpan]::FromMilliseconds(75)
+    $dt.Tag = [pscustomobject]@{ PS = $psJob; Handle = $handle; ReqId = $reqId; Mod = $cm }
+    $dt.Add_Tick({
+        $c = $this.Tag
+        if (-not $c.Handle.IsCompleted) { return }
+        $this.Stop()
+        $det = $null
+        try { $det = $c.PS.EndInvoke($c.Handle) | Select-Object -First 1 } catch {}
+        try { $c.PS.Dispose() } catch {}
+        if ($c.ReqId -ne $script:whDetReqId) { return }
+        if ($det) {
+            $ui.TxtWhCatPropProc.Text = $det.Include
+            $ui.TxtWhCatDetHow.Text   = if ($det.HowItWorks) { $det.HowItWorks } else { $c.Mod.Desc }
+            $bmp = Get-WhPreviewBitmap $det.PreviewUrl 520
+            if ($bmp) {
+                $ui.ImgWhCatPreview.Source = $bmp
+                $ui.TxtWhCatPreviewFallback.Visibility = 'Collapsed'
+            } else {
+                $ui.ImgWhCatPreview.Source = $null
+                $ui.TxtWhCatPreviewFallback.Text = "$($c.Mod.Name)`n(Sem imagem oficial no README)"
+                $ui.TxtWhCatPreviewFallback.Visibility = 'Visible'
+            }
+        } else {
+            $ui.TxtWhCatPropProc.Text = 'Todos os processos'
+            $ui.TxtWhCatDetHow.Text   = $c.Mod.Desc
+        }
+    })
+    $dt.Start()
 }
 
 $ui.BtnWhCatDetInstall.Add_Click({ Invoke-WhCatInstallOrRemove $script:whCatSelectedMod $this })
@@ -4064,12 +4422,17 @@ function Update-WindhawkCatalog([switch]$Force) {
     }
     $q = "$($ui.TxtWhCatSearch.Text)".Trim()
     $ui.WhCatalogList.Children.Clear()
-    $filtered = if ($q) {
-        @($script:whCatalogCache | Where-Object { ($_.Name -like "*$q*") -or ($_.Id -like "*$q*") -or ($_.Desc -like "*$q*") -or ($_.Author -like "*$q*") } | Select-Object -First 45)
-    } else {
-        @($script:whCatalogCache | Select-Object -First 45)
+    $baseCat = $script:whCatalogCache
+    if ($script:whCatOnly62) {
+        $c62 = Get-Curated62ModsSet
+        $baseCat = @($baseCat | Where-Object { $c62.ContainsKey("$($_.Id)".ToLowerInvariant()) })
     }
-    $ui.TxtWhCatInfo.Text = "Mostrando $($filtered.Count) de $($script:whCatalogCache.Count) mods oficiais · Clique em um mod para ver foto e como funciona no painel ao lado"
+    $filtered = if ($q) {
+        @($baseCat | Where-Object { ($_.Name -like "*$q*") -or ($_.Id -like "*$q*") -or ($_.Desc -like "*$q*") -or ($_.Author -like "*$q*") } | Select-Object -First 65)
+    } else {
+        @($baseCat | Select-Object -First $(if ($script:whCatOnly62) { 65 } else { 45 }))
+    }
+    $ui.TxtWhCatInfo.Text = "Mostrando $($filtered.Count) de $($baseCat.Count) mods $(if ($script:whCatOnly62) { 'do Padrão Oficial (62)' } else { 'oficiais' }) · Clique em um mod para ver foto e como funciona no painel ao lado"
     foreach ($cm in $filtered) {
         $card = New-Object Windows.Controls.Border
         $card.CornerRadius = New-Object Windows.CornerRadius(16)
@@ -4124,6 +4487,12 @@ function Update-WindhawkCatalog([switch]$Force) {
 }
 $ui.TxtWhCatSearch.Add_TextChanged({
     $ui.TxtWhCatSearchHint.Visibility = if ($ui.TxtWhCatSearch.Text) { 'Collapsed' } else { 'Visible' }
+    Update-WindhawkCatalog
+})
+$script:whCatOnly62 = $false
+$ui.BtnWhCatOnly62.Add_Click({
+    $script:whCatOnly62 = -not $script:whCatOnly62
+    $ui.BtnWhCatOnly62.Style = if ($script:whCatOnly62) { $win.Resources['Pill'] } else { $win.Resources['PillTonal'] }
     Update-WindhawkCatalog
 })
 $ui.BtnWhCatRefresh.Add_Click({ Update-WindhawkCatalog -Force; Show-AppliedStatus 'Catálogo atualizado' })
@@ -4256,20 +4625,24 @@ function Set-WhModFilter([string]$f) {
     $script:whModFilter = $f
     $pill = $win.Resources['Pill']; $tonal = $win.Resources['PillTonal']
     $ui.BtnWhFilterAll.Style = if ($f -eq 'all') { $pill } else { $tonal }
+    $ui.BtnWhFilter62.Style  = if ($f -eq '62')  { $pill } else { $tonal }
     $ui.BtnWhFilterOn.Style  = if ($f -eq 'on')  { $pill } else { $tonal }
     $ui.BtnWhFilterOff.Style = if ($f -eq 'off') { $pill } else { $tonal }
     Update-WindhawkModList
 }
 $ui.BtnWhFilterAll.Add_Click({ Set-WhModFilter 'all' })
+$ui.BtnWhFilter62.Add_Click({  Set-WhModFilter '62'  })
 $ui.BtnWhFilterOn.Add_Click({  Set-WhModFilter 'on'  })
 $ui.BtnWhFilterOff.Add_Click({ Set-WhModFilter 'off' })
 
 function Update-WindhawkModList {
     $q = "$($ui.TxtWhSearch.Text)".Trim()
+    $c62 = if ($script:whModFilter -eq '62') { Get-Curated62ModsSet } else { $null }
     $ui.WhModList.Items.Clear()
     foreach ($m in $script:whModsCache) {
         if ($script:whModFilter -eq 'on'  -and -not $m.Enabled) { continue }
         if ($script:whModFilter -eq 'off' -and $m.Enabled)      { continue }
+        if ($script:whModFilter -eq '62'  -and -not $c62.ContainsKey("$($m.Id)".ToLowerInvariant())) { continue }
         if ($q -and ($m.Name -notlike "*$q*") -and ($m.Id -notlike "*$q*")) { continue }
         $row = New-Object Windows.Controls.StackPanel
         $row.Margin = New-Object Windows.Thickness(2,3,2,3); $row.Tag = $m
@@ -4960,42 +5333,70 @@ $ui.BtnOpenReleases.Add_Click({
     if ($slug -match '^[^/]+/[^/]+$') { Start-Process "https://github.com/$slug/releases" }
     else { Start-Process 'https://github.com/' }
 })
+$script:updCheckRunning = $false
 function Run-LuminaUpdateCheck {
+    if ($script:updCheckRunning) { return }
     try {
         $slug = "$($ui.TxtGithubRepo.Text)".Trim()
         if (-not $slug) { $slug = Get-LuminaDefaultRepo; if ($slug) { $ui.TxtGithubRepo.Text = $slug } }
         if ($slug) { Set-CfgSafe 'githubRepo' $slug; Save-Config }
+        $script:updCheckRunning = $true
         $ui.TxtHyperUpdateCue.Text = 'Verificando atualizações e dependências…'
         Show-ApplyingStatus 'Verificando GitHub…'
-        $res = Get-LuminaLatestRelease $slug
-        $ui.UpdResultBox.Visibility = 'Visible'
-        if (-not $res.Ok) {
-            $script:latestRelInfo = $null
-            $ui.BtnInstallUpdate.Visibility = 'Collapsed'
-            $ui.TxtHyperUpdateCue.Text = 'Atualizações · Clique para tentar novamente'
-            $ui.TxtUpdStatus.Text = "Não foi possível verificar: $($res.Error)"
-            $ui.TxtUpdNotes.Text  = 'Verifique sua conexão com a internet ou o repositório configurado.'
-            Show-AppliedStatus 'Verificação concluída'
-            return
-        }
-        $script:latestRelInfo = $res
-        $depsNow = @(Get-LuminaDependenciesStatus)
-        $missList = @($depsNow | Where-Object { -not $_.Installed -and $_.Id -ne 'lively' } | ForEach-Object { $_.Name })
-        $depSummary = if ($missList.Count -gt 0) { "`nDependências faltando ($($missList.Count)): $($missList -join ', ')" } else { "`n✓ Todas as dependências principais estão prontas!" }
-        if ($res.HasUpdate) {
-            $ui.TxtHyperUpdateCue.Text = "Nova atualização $($res.LatestTag) disponível!"
-            $ui.TxtUpdStatus.Text = "Nova versão disponível: $($res.LatestTag) ($($res.AssetSizeMB) MB)!"
-            $ui.TxtUpdNotes.Text  = (if ($res.Notes) { $res.Notes } else { 'Nova atualização pronta para instalar.' }) + $depSummary
-            $ui.BtnInstallUpdate.Visibility = if ($res.AssetUrl) { 'Visible' } else { 'Collapsed' }
-            Show-AppliedStatus "Atualização $($res.LatestTag) disponível!"
-        } else {
-            $ui.TxtHyperUpdateCue.Text = "✓ Tudo em dia ($($res.LatestTag))$(if ($missList.Count -gt 0) { " · $($missList.Count) pendente(s)" })"
-            $ui.TxtUpdStatus.Text = "Você já está na versão mais recente ($($res.LatestTag))."
-            $ui.TxtUpdNotes.Text  = (if ($res.Notes) { $res.Notes } else { 'Nenhuma atualização pendente.' }) + $depSummary
-            $ui.BtnInstallUpdate.Visibility = 'Collapsed'
-            Show-AppliedStatus 'Tudo atualizado'
-        }
+
+        $depScript = Join-Path $PSScriptRoot 'deps-updater.ps1'
+        $psJob = [PowerShell]::Create()
+        [void]$psJob.AddScript({
+            param($p, $s)
+            . $p
+            Get-LuminaLatestRelease $s
+        }).AddArgument($depScript).AddArgument($slug)
+        $handle = $psJob.BeginInvoke()
+
+        $ut = New-Object Windows.Threading.DispatcherTimer
+        $ut.Interval = [TimeSpan]::FromMilliseconds(90)
+        $ut.Tag = [pscustomobject]@{ PS = $psJob; Handle = $handle }
+        $ut.Add_Tick({
+            $c = $this.Tag
+            if (-not $c.Handle.IsCompleted) { return }
+            $this.Stop()
+            $script:updCheckRunning = $false
+            $res = $null
+            try { $res = $c.PS.EndInvoke($c.Handle) | Select-Object -First 1 } catch {
+                $res = [pscustomobject]@{ Ok = $false; Error = $_.Exception.Message }
+            }
+            try { $c.PS.Dispose() } catch {}
+            $ui.UpdResultBox.Visibility = 'Visible'
+            if (-not $res -or -not $res.Ok) {
+                $script:latestRelInfo = $null
+                $ui.BtnInstallUpdate.Visibility = 'Collapsed'
+                $ui.TxtHyperUpdateCue.Text = 'Atualizações · Clique para tentar novamente'
+                $ui.TxtUpdStatus.Text = "Não foi possível verificar: $(if ($res) { $res.Error } else { 'Sem resposta' })"
+                $ui.TxtUpdNotes.Text  = 'Verifique sua conexão com a internet ou o repositório configurado.'
+                Show-AppliedStatus 'Verificação concluída'
+                return
+            }
+            $script:latestRelInfo = $res
+            $depsNow = @(Get-LuminaDependenciesStatus)
+            $missList = @($depsNow | Where-Object { -not $_.Installed -and $_.Id -ne 'lively' } | ForEach-Object { $_.Name })
+            $depSummary = if ($missList.Count -gt 0) { "`nDependências faltando ($($missList.Count)): $($missList -join ', ')" } else { "`n✓ Todas as dependências principais estão prontas!" }
+            if ($res.HasUpdate) {
+                $ui.TxtHyperUpdateCue.Text = "Nova atualização $($res.LatestTag) disponível!"
+                $ui.TxtUpdStatus.Text = "Nova versão disponível: $($res.LatestTag) ($($res.AssetSizeMB) MB)!"
+                $ui.TxtUpdNotes.Text  = (if ($res.Notes) { $res.Notes } else { 'Nova atualização pronta para instalar.' }) + $depSummary
+                $ui.BtnInstallUpdate.Visibility = if ($res.AssetUrl) { 'Visible' } else { 'Collapsed' }
+                Show-AppliedStatus "Atualização $($res.LatestTag) disponível!"
+            } else {
+                $ui.TxtHyperUpdateCue.Text = "✓ Tudo em dia ($($res.LatestTag))$(if ($missList.Count -gt 0) { " · $($missList.Count) pendente(s)" })"
+                $ui.TxtUpdStatus.Text = "Você já está na versão mais recente ($($res.LatestTag))."
+                $ui.TxtUpdNotes.Text  = (if ($res.Notes) { $res.Notes } else { 'Nenhuma atualização pendente.' }) + $depSummary
+                $ui.BtnInstallUpdate.Visibility = 'Collapsed'
+                Show-AppliedStatus 'Tudo atualizado'
+            }
+        })
+        $ut.Start()
     } catch {
+        $script:updCheckRunning = $false
         $ui.UpdResultBox.Visibility = 'Visible'
         $ui.TxtUpdStatus.Text = "Erro ao verificar atualizações: $($_.Exception.Message)"
         $ui.TxtHyperUpdateCue.Text = 'Atualizações · Clique para tentar novamente'
@@ -5005,15 +5406,43 @@ function Run-LuminaUpdateCheck {
 $ui.BtnCheckUpdate.Add_Click({ Run-LuminaUpdateCheck })
 $ui.BtnInstallUpdate.Add_Click({
     if (-not $script:latestRelInfo -or -not $script:latestRelInfo.AssetUrl) { return }
-    Show-ApplyingStatus "Baixando $($script:latestRelInfo.LatestTag)…"
-    $r = Start-LuminaSelfUpdate $script:latestRelInfo.AssetUrl $script:latestRelInfo.AssetName
-    if ($r.Ok) {
-        $ui.TxtUpdStatus.Text = "Instalador $($script:latestRelInfo.LatestTag) baixado e iniciado! O app será atualizado automaticamente."
-        Show-AppliedStatus 'Atualizando…'
-    } else {
-        $ui.TxtUpdStatus.Text = "Erro ao baixar atualização: $($r.Error)"
-        Show-AppliedStatus 'Falha no download'
-    }
+    $rel = $script:latestRelInfo
+    $ui.BtnInstallUpdate.IsEnabled = $false
+    $ui.BtnInstallUpdate.Content   = "Baixando $($rel.LatestTag)…"
+    $ui.TxtUpdStatus.Text = "Baixando instalador $($rel.LatestTag) em segundo plano… O Lumina Studio será atualizado e reaberto automaticamente."
+    Show-ApplyingStatus "Baixando $($rel.LatestTag)…"
+
+    $depScript = Join-Path $PSScriptRoot 'deps-updater.ps1'
+    $psJob = [PowerShell]::Create()
+    [void]$psJob.AddScript({
+        param($p, $url, $name)
+        . $p
+        Start-LuminaSelfUpdate $url $name
+    }).AddArgument($depScript).AddArgument($rel.AssetUrl).AddArgument($rel.AssetName)
+    $handle = $psJob.BeginInvoke()
+
+    $it = New-Object Windows.Threading.DispatcherTimer
+    $it.Interval = [TimeSpan]::FromMilliseconds(120)
+    $it.Tag = [pscustomobject]@{ PS = $psJob; Handle = $handle; TagVer = $rel.LatestTag }
+    $it.Add_Tick({
+        $c = $this.Tag
+        if (-not $c.Handle.IsCompleted) { return }
+        $this.Stop()
+        $r = $null
+        try { $r = $c.PS.EndInvoke($c.Handle) | Select-Object -First 1 } catch { $r = [pscustomobject]@{ Ok = $false; Error = $_.Exception.Message } }
+        try { $c.PS.Dispose() } catch {}
+        $ui.BtnInstallUpdate.IsEnabled = $true
+        $ui.BtnInstallUpdate.Content   = 'Baixar e Atualizar Agora'
+        if ($r -and $r.Ok) {
+            $ui.TxtUpdStatus.Text = "Instalador $($c.TagVer) iniciado! Fechando para concluir a atualização automática…"
+            Show-AppliedStatus 'Atualizando…'
+            $win.Close()
+        } else {
+            $ui.TxtUpdStatus.Text = "Erro ao baixar atualização: $(if ($r) { $r.Error } else { 'Falha desconhecida' })"
+            Show-AppliedStatus 'Falha no download'
+        }
+    })
+    $it.Start()
 })
 
 # Refresh-All ultrarrápido: só redesenha tema + prévia + aba atualmente visível (zero travamento de HD/imagem!)
@@ -5042,16 +5471,22 @@ function Update-ResponsiveLayout {
         $ui.RailBrandTitle.Visibility = 'Collapsed'
         $ui.RailBrandSub.Visibility = 'Collapsed'
         $ui.RailFooter.Visibility = 'Collapsed'
+        if ($ui.GlobalSearchBox) { $ui.GlobalSearchBox.Visibility = 'Collapsed'; $ui.GlobalSearchPopup.Visibility = 'Collapsed' }
+        foreach ($gName in @('RailGrp1','RailGrp2','RailGrp3')) { if ($ui[$gName]) { $ui[$gName].Visibility = 'Collapsed' } }
     } elseif ($railPref -eq 'auto' -and $w -lt 1040) {
-        $ui.ColRail.Width = New-Object Windows.GridLength 192
+        $ui.ColRail.Width = New-Object Windows.GridLength 196
         $ui.RailBrandTitle.Visibility = 'Visible'
         $ui.RailBrandSub.Visibility = 'Visible'
         $ui.RailFooter.Visibility = 'Visible'
+        if ($ui.GlobalSearchBox) { $ui.GlobalSearchBox.Visibility = 'Visible' }
+        foreach ($gName in @('RailGrp1','RailGrp2','RailGrp3')) { if ($ui[$gName]) { $ui[$gName].Visibility = 'Visible' } }
     } else {
-        $ui.ColRail.Width = New-Object Windows.GridLength 228
+        $ui.ColRail.Width = New-Object Windows.GridLength 232
         $ui.RailBrandTitle.Visibility = 'Visible'
         $ui.RailBrandSub.Visibility = 'Visible'
         $ui.RailFooter.Visibility = 'Visible'
+        if ($ui.GlobalSearchBox) { $ui.GlobalSearchBox.Visibility = 'Visible' }
+        foreach ($gName in @('RailGrp1','RailGrp2','RailGrp3')) { if ($ui[$gName]) { $ui[$gName].Visibility = 'Visible' } }
     }
     if ($w -lt 820) {
         $ui.HeroGrid.Columns = 1; $ui.UiSwitchesGrid.Columns = 1; $ui.UiAppsGrid.Columns = 1; $ui.CareGrid1.Columns = 1; $ui.CareGrid2.Columns = 1; if ($ui.AboutHwGrid) { $ui.AboutHwGrid.Columns = 1 }
@@ -5064,7 +5499,7 @@ function Update-ResponsiveLayout {
     # Moldagem fluida de altura/largura para qualquer monitor (1366x768, 1920x1080, 125%/150% DPI e Ultrawide)
     $h = $win.ActualHeight
     if ($h -le 0) { $h = $win.Height }
-    $heroOffset = if ($ui.HeroCard.Visibility -eq 'Visible') { if ($h -lt 760) { 330 } else { 385 } } else { 225 }
+    $heroOffset = if ($ui.HeroPreviewCard -and $ui.HeroPreviewCard.Visibility -eq 'Visible') { if ($h -lt 760) { 330 } else { 385 } } else { 225 }
     $availH = [Math]::Max(260, [int]($h - $heroOffset))
     if ($ui.WhModList)          { $ui.WhModList.Height = $availH }
     if ($ui.WhSimpleScroll)     { $ui.WhSimpleScroll.Height = [Math]::Max(150, $availH - 235) }
@@ -5120,7 +5555,8 @@ function Test-WindhawkRunningAndPrompt {
     try {
         if ($ui.SwWhAlert) { $ui.SwWhAlert.IsChecked = ($script:cfg.ignorarAlertaWindhawk -ne $true) }
         if ($script:cfg.ignorarAlertaWindhawk -eq $true) { return }
-        $whExe = 'C:\Program Files\Windhawk\windhawk.exe'
+        Resolve-WindhawkPaths
+        $whExe = if ($script:WhExe -and (Test-Path $script:WhExe)) { $script:WhExe } else { 'C:\Program Files\Windhawk\windhawk.exe' }
         $whSvc = Get-Service -Name 'Windhawk' -ErrorAction SilentlyContinue
         if (-not (Test-Path $whExe) -and -not $whSvc) { return }
         $procRunning = [bool](Get-Process -Name 'windhawk' -ErrorAction SilentlyContinue)
@@ -5191,10 +5627,8 @@ function Test-FirstRunYtmExtensionPrompt {
         if ($script:cfg.extPromptedOnce -eq $true) { return }
         # Se a extensão já conectou à Bridge alguma vez (tem title em /state), marca como concluído automaticamente!
         try {
-            $wc = New-Object System.Net.WebClient
-            $stRaw = $wc.DownloadString('http://127.0.0.1:38372/state')
-            $wc.Dispose()
-            if ($stRaw -match '"title"\s*:\s*"[^"]+"') {
+            $stObj = Invoke-RestMethod -Uri 'http://127.0.0.1:38372/state' -TimeoutSec 2 -ErrorAction Stop
+            if ($stObj -and $stObj.title) {
                 Set-CfgSafe 'extPromptedOnce' $true; Save-Config
                 return
             }
@@ -5270,7 +5704,501 @@ $win.Add_Activated({
         }
     } catch {}
 })
+# ---------------- Novos Controles dos 4 Blocos (Busca Ctrl+K, Mini-Player, Modo Limpo, Filtros, Lista de Jogos, Teste L/R, Atalhos) ----------------
+# 1) Busca Global (Ctrl+K)
+$script:globalSearchIdx = @(Get-LuminaGlobalSearchIndex)
+$ui.TxtGlobalSearch.Add_TextChanged({
+    $q = "$($ui.TxtGlobalSearch.Text)".Trim()
+    $ui.TxtGlobalSearchHint.Visibility = if ($q) { 'Collapsed' } else { 'Visible' }
+    $ui.GlobalSearchList.Children.Clear()
+    if (-not $q) { $ui.GlobalSearchPopup.Visibility = 'Collapsed'; return }
+    $matches = @($script:globalSearchIdx | Where-Object { ($_.title -like "*$q*") -or ($_.keys -like "*$q*") } | Select-Object -First 7)
+    if ($matches.Count -eq 0) { $ui.GlobalSearchPopup.Visibility = 'Collapsed'; return }
+    foreach ($it in $matches) {
+        $b = New-Object Windows.Controls.Border; $b.CornerRadius = [Windows.CornerRadius]::new(10); $b.Padding = Th '8,6'; $b.Margin = Th '0,1'; $b.Cursor = $hand; $b.Background = [Windows.Media.Brushes]::Transparent; $b.Tag = $it.tab
+        $tb = New-Object Windows.Controls.TextBlock; $tb.Text = $it.title; $tb.FontSize = 11.5; $tb.Foreground = $win.Resources['OnSurface']; $tb.TextTrimming = 'CharacterEllipsis'
+        $b.Child = $tb
+        $b.Add_MouseEnter({ $this.Background = $win.Resources['SecondaryContainer'] })
+        $b.Add_MouseLeave({ $this.Background = [Windows.Media.Brushes]::Transparent })
+        $b.Add_MouseLeftButtonDown({
+            $tabName = [string]$this.Tag
+            if ($ui[$tabName]) { $ui[$tabName].IsChecked = $true }
+            $ui.TxtGlobalSearch.Text = ''
+            $ui.GlobalSearchPopup.Visibility = 'Collapsed'
+        })
+        [void]$ui.GlobalSearchList.Children.Add($b)
+    }
+    $ui.GlobalSearchPopup.Visibility = 'Visible'
+})
+
+# 2) Modo Apresentação / Limpo (1 clique)
+$ui.BtnPresentationMode.Add_Click({
+    $on = Toggle-LuminaPresentationMode $script:weExe
+    $ui.BtnPresentationMode.Content = if ($on) { '✦ Sair do Modo Limpo' } else { '🎬 Modo Limpo' }
+    $ui.BtnPresentationMode.Style   = if ($on) { $win.Resources['Pill'] } else { $win.Resources['PillTonal'] }
+    Show-AppliedStatus $(if ($on) { 'Modo Limpo ativado (ícones ocultos + WE silenciado)' } else { 'Modo Limpo desativado (tudo restaurado)' })
+})
+
+# 3) Mini-Player "Tocando Agora" ao vivo (Bridge 38372, assíncrono a cada 3.5s)
+$ui.BtnNowPlayingPulse.Add_Click({ $ui.TabWall.IsChecked = $true; Show-PulseLyricsAllSettingsDialog })
+$script:npPollBusy = $false
+$script:npTimer = New-Object Windows.Threading.DispatcherTimer
+$script:npTimer.Interval = [TimeSpan]::FromMilliseconds(3500)
+$script:npTimer.Add_Tick({
+    if ($script:npPollBusy -or -not $win.IsActive -or $ui.HeroPreviewCard.Visibility -ne 'Visible') { return }
+    $script:npPollBusy = $true
+    $psNp = [PowerShell]::Create()
+    [void]$psNp.AddScript({
+        try { Invoke-RestMethod -Uri 'http://127.0.0.1:38372/state' -TimeoutSec 1 -ErrorAction Stop } catch { $null }
+    })
+    $hNp = $psNp.BeginInvoke()
+    $nt = New-Object Windows.Threading.DispatcherTimer; $nt.Interval = [TimeSpan]::FromMilliseconds(120)
+    $nt.Tag = [pscustomobject]@{ PS = $psNp; Handle = $hNp }
+    $nt.Add_Tick({
+        $c = $this.Tag; if (-not $c.Handle.IsCompleted) { return }
+        $this.Stop(); $script:npPollBusy = $false
+        $st = $null
+        try { $st = $c.PS.EndInvoke($c.Handle) | Select-Object -First 1 } catch {}
+        try { $c.PS.Dispose() } catch {}
+        if ($st -and $st.title) {
+            $art = if ($st.artist) { " — $($st.artist)" } else { '' }
+            $ui.TxtNowPlayingTrack.Text = "$($st.title)$art"
+            $ui.TxtNowPlayingSub.Text   = if ($st.playing) { '▶ Tocando agora · PulseLyrics sincronizado' } else { '❚❚ Pausado · YouTube Music' }
+            $ui.NowPlayingStrip.Visibility = 'Visible'
+        } else {
+            $ui.NowPlayingStrip.Visibility = 'Collapsed'
+        }
+    })
+    $nt.Start()
+})
+$script:npTimer.Start()
+
+# 4) Busca, Filtros (Todos / Favoritos / WE / Imagens) e Rotação Automática de Papéis de Parede
+$script:wallFilterMode = 'all'
+function Apply-WallListFilter {
+    $q = "$($ui.TxtWallSearch.Text)".Trim()
+    $favArr = @(); if ($script:cfg.wallFavoritos) { $favArr = @($script:cfg.wallFavoritos) }
+    $showWE = $script:wallFilterMode -in @('all','fav','we')
+    $showSt = $script:wallFilterMode -in @('all','fav','static')
+    foreach ($ch in $ui.WEList.Children) {
+        if ($ch -isnot [Windows.Controls.Border] -or -not $ch.Tag) { continue }
+        $path = [string]$ch.Tag.path
+        $title = try { $ch.Child.Children[1].Children[0].Text } catch { '' }
+        $ok = $showWE -and (-not $q -or $title -like "*$q*") -and ($script:wallFilterMode -ne 'fav' -or ($favArr -contains $path))
+        $ch.Visibility = if ($ok) { 'Visible' } else { 'Collapsed' }
+    }
+    foreach ($ch in $ui.StaticList.Children) {
+        if ($ch -isnot [Windows.Controls.Border] -or -not $ch.Tag) { continue }
+        $path = [string]$ch.Tag.path
+        $title = try { $ch.Child.Children[1].Children[0].Text } catch { '' }
+        $ok = $showSt -and (-not $q -or $title -like "*$q*") -and ($script:wallFilterMode -ne 'fav' -or ($favArr -contains $path))
+        $ch.Visibility = if ($ok) { 'Visible' } else { 'Collapsed' }
+    }
+}
+function Set-WallFilterMode([string]$m) {
+    $script:wallFilterMode = $m
+    $pill = $win.Resources['Pill']; $tonal = $win.Resources['PillTonal']
+    $ui.BtnWallFiltAll.Style    = if ($m -eq 'all')    { $pill } else { $tonal }
+    $ui.BtnWallFiltFav.Style    = if ($m -eq 'fav')    { $pill } else { $tonal }
+    $ui.BtnWallFiltWE.Style     = if ($m -eq 'we')     { $pill } else { $tonal }
+    $ui.BtnWallFiltStatic.Style = if ($m -eq 'static') { $pill } else { $tonal }
+    Apply-WallListFilter
+}
+$ui.TxtWallSearch.Add_TextChanged({
+    $ui.TxtWallSearchHint.Visibility = if ($ui.TxtWallSearch.Text) { 'Collapsed' } else { 'Visible' }
+    Apply-WallListFilter
+})
+$ui.BtnWallFiltAll.Add_Click({    Set-WallFilterMode 'all' })
+$ui.BtnWallFiltFav.Add_Click({    Set-WallFilterMode 'fav' })
+$ui.BtnWallFiltWE.Add_Click({     Set-WallFilterMode 'we' })
+$ui.BtnWallFiltStatic.Add_Click({ Set-WallFilterMode 'static' })
+
+function Update-WallRotateUi {
+    $ui.SwWallRotate.IsChecked = ($script:cfg.wallRotacao -eq $true)
+    $ui.WallRotateIntList.Children.Clear()
+    $curInt = if ($script:cfg.wallRotacaoMin) { [int]$script:cfg.wallRotacaoMin } else { 30 }
+    foreach ($mins in @(15, 30, 60, 120)) {
+        $lbl = if ($mins -lt 60) { "A cada $mins min" } else { "A cada $($mins/60)h" }
+        $ch = New-Chip $lbl ($curInt -eq $mins) @{ kind = 'none' }
+        $ch.Tag = $mins
+        $ch.Add_MouseLeftButtonUp({
+            Set-CfgSafe 'wallRotacaoMin' ([int]$this.Tag)
+            Save-Config; Update-WallRotateUi
+            Show-AppliedStatus "Rotação configurada para cada $($this.Tag) min"
+        })
+        [void]$ui.WallRotateIntList.Children.Add($ch)
+    }
+}
+$ui.SwWallRotate.Add_Click({
+    Set-CfgSafe 'wallRotacao' ([bool]$ui.SwWallRotate.IsChecked)
+    if (-not $script:cfg.wallRotacaoMin) { Set-CfgSafe 'wallRotacaoMin' 30 }
+    Save-Config; Update-WallRotateUi
+    Show-AppliedStatus $(if ($ui.SwWallRotate.IsChecked) { 'Rotação automática de favoritos ativada!' } else { 'Rotação automática desativada' })
+})
+Update-WallRotateUi
+
+# 5) Gerenciador da Lista de Jogos (Modo Jogo Automático)
+function Update-GameListUi {
+    $ui.GameListWrap.Children.Clear()
+    $extras = @(); if ($script:cfg.jogosExtras) { $extras = @($script:cfg.jogosExtras) }
+    $baseChip = New-Chip '✓ D3D Fullscreen (Qualquer jogo em tela cheia)' $true @{ kind = 'none' }
+    [void]$ui.GameListWrap.Children.Add($baseChip)
+    foreach ($g in $extras) {
+        if (-not $g) { continue }
+        $c = New-Chip "🎮 $g" $false @{ kind = 'none' }
+        $c.Tag = $g
+        $c.Add_MouseRightButtonUp({
+            $rm = [string]$this.Tag
+            $nl = @($script:cfg.jogosExtras | Where-Object { $_ -ne $rm })
+            Set-CfgSafe 'jogosExtras' $nl; Save-Config; Update-GameListUi
+            Show-AppliedStatus "Jogo '$rm' removido da lista"
+        })
+        [void]$ui.GameListWrap.Children.Add($c)
+    }
+}
+$ui.BtnAddGameExe.Add_Click({
+    $ofd = New-Object System.Windows.Forms.OpenFileDialog
+    $ofd.Title = 'Selecionar executável do jogo (.exe)'; $ofd.Filter = 'Executáveis (*.exe)|*.exe'
+    if ($ofd.ShowDialog() -ne 'OK') { return }
+    $pname = [IO.Path]::GetFileNameWithoutExtension($ofd.FileName)
+    $nl = @($script:cfg.jogosExtras) + $pname | Where-Object { $_ } | Select-Object -Unique
+    Set-CfgSafe 'jogosExtras' @($nl); Save-Config; Update-GameListUi
+    Show-AppliedStatus "Jogo '$pname' adicionado ao Modo Jogo!"
+})
+$ui.BtnAddGameName.Add_Click({
+    Add-Type -AssemblyName Microsoft.VisualBasic
+    $pname = [Microsoft.VisualBasic.Interaction]::InputBox('Nome do processo do jogo (sem .exe, ex: EldenRing):', 'Adicionar Jogo', '')
+    $pname = ($pname -replace '\.exe$', '').Trim()
+    if (-not $pname) { return }
+    $nl = @($script:cfg.jogosExtras) + $pname | Where-Object { $_ } | Select-Object -Unique
+    Set-CfgSafe 'jogosExtras' @($nl); Save-Config; Update-GameListUi
+    Show-AppliedStatus "Jogo '$pname' adicionado ao Modo Jogo!"
+})
+Update-GameListUi
+
+# 6) Som e Áudio FX: Teste Estéreo L/R + Sub-Grave & Salvar Preset Próprio
+$ui.BtnFxTestStereo.Add_Click({
+    if (Invoke-LuminaStereoBassTest) { Show-AppliedStatus '🔊 Tocando teste: Esquerda → Direita → Sub-Grave 72Hz → Estéreo' }
+    else { Show-AppliedStatus 'Não foi possível reproduzir o áudio de teste' }
+})
+$ui.BtnFxSavePreset.Add_Click({
+    Add-Type -AssemblyName Microsoft.VisualBasic
+    $pName = [Microsoft.VisualBasic.Interaction]::InputBox('Nome do seu preset de Áudio FX:', 'Salvar Preset de EQ', 'Meu EQ')
+    $pName = "$pName".Trim(); if (-not $pName) { return }
+    $fx = Get-AudioFxState
+    $key = 'custom_' + (($pName.ToLowerInvariant()) -replace '[^a-z0-9]', '_')
+    $script:AudioFxPresets[$key] = @{ label = "★ $pName"; eq = @($fx.eq); bass = [double]$fx.bass; clarity = [double]$fx.clarity; surround = [int]$fx.surround; tube = [int]$fx.tube }
+    $customDir = Join-Path $base 'presets\audio-custom'
+    New-Item -ItemType Directory -Force $customDir | Out-Null
+    $script:AudioFxPresets[$key] | ConvertTo-Json | Set-Content (Join-Path $customDir "$key.json") -Encoding UTF8
+    $fx.preset = $key; Save-Config; Update-AudioTab
+    Show-AppliedStatus "Preset de Áudio '$pName' salvo!"
+})
+# Carrega presets customizados de Áudio FX salvos pelo usuário
+try {
+    $cAudDir = Join-Path $base 'presets\audio-custom'
+    if (Test-Path $cAudDir) {
+        Get-ChildItem $cAudDir -Filter '*.json' -ErrorAction SilentlyContinue | ForEach-Object {
+            try {
+                $j = Get-Content $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+                $script:AudioFxPresets[$_.BaseName] = @{ label = "$($j.label)"; eq = @($j.eq); bass = [double]$j.bass; clarity = [double]$j.clarity; surround = [int]$j.surround; tube = [int]$j.tube }
+            } catch {}
+        }
+    }
+} catch {}
+
+# 7) Atalhos de Teclado Globais (Ctrl+K, Ctrl+R, Ctrl+D, F5)
+$win.Add_PreviewKeyDown({
+    param($s, $e)
+    $ctrl = ([Windows.Input.Keyboard]::Modifiers -band [Windows.Input.ModifierKeys]::Control) -eq [Windows.Input.ModifierKeys]::Control
+    if ($ctrl -and $e.Key -eq [Windows.Input.Key]::K) {
+        $e.Handled = $true
+        if ($ui.GlobalSearchBox.Visibility -ne 'Visible') { $ui.GlobalSearchBox.Visibility = 'Visible' }
+        $ui.TxtGlobalSearch.Focus() | Out-Null; $ui.TxtGlobalSearch.SelectAll()
+    } elseif ($ctrl -and $e.Key -eq [Windows.Input.Key]::R) {
+        $e.Handled = $true
+        $script:cfg.forceReapply = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds(); Save-Config
+        Show-AppliedStatus 'Reaplicação disparada (Ctrl+R)'
+    } elseif ($ctrl -and $e.Key -eq [Windows.Input.Key]::D) {
+        $e.Handled = $true
+        $ui.SwDark.IsChecked = (-not $ui.SwDark.IsChecked)
+        $script:cfg.modo = if ($ui.SwDark.IsChecked) { 'escuro' } else { 'claro' }
+        Save-Config; Refresh-All
+    } elseif ($ctrl -and $e.Key -eq [Windows.Input.Key]::Z) {
+        $e.Handled = $true
+        Invoke-LuminaUndo
+    } elseif ($e.Key -eq [Windows.Input.Key]::F5) {
+        $e.Handled = $true
+        Refresh-All; Show-AppliedStatus 'Aba atualizada (F5)'
+    } elseif ($e.Key -eq [Windows.Input.Key]::Escape -and $ui.GlobalSearchPopup.Visibility -eq 'Visible') {
+        $ui.TxtGlobalSearch.Text = ''; $ui.GlobalSearchPopup.Visibility = 'Collapsed'
+    }
+})
+
+# ---------------- Handlers v1.1.0 (Desfazer Ctrl+Z, Modos de Contexto, Teste PulseLyrics, Galeria Wallhaven 4K, Lock Screen, Voz FX, Mixer por App, Perfis .lumina) ----------------
+$script:inUndoApply = $false
+function Invoke-LuminaUndo {
+    if (-not $script:undoStack -or $script:undoStack.Count -lt 2) { Show-AppliedStatus 'Nada para desfazer'; return }
+    try {
+        $script:undoStack.RemoveAt($script:undoStack.Count - 1)
+        $prevJson = $script:undoStack[$script:undoStack.Count - 1]
+        $obj = $prevJson | ConvertFrom-Json
+        $h = [ordered]@{}
+        foreach ($p in $obj.PSObject.Properties) { $h[$p.Name] = $p.Value }
+        $script:inUndoApply = $true
+        $script:cfg = $h
+        $ui.SwDark.IsChecked = ($cfg.modo -eq 'escuro'); $ui.SwAccent.IsChecked = [bool]$cfg.aplicarDestaque; $ui.SwThemed.IsChecked = [bool]$cfg.temaIcones
+        Sync-Switches; Save-Config; Refresh-All
+        $cnt = [Math]::Max(0, $script:undoStack.Count - 1)
+        $ui.BtnUndo.IsEnabled = ($cnt -gt 0)
+        $ui.BtnUndo.Content = if ($cnt -gt 0) { "↶ Desfazer ($cnt)" } else { '↶ Desfazer' }
+        Show-AppliedStatus 'Alteração desfeita (Ctrl+Z)'
+    } catch {} finally { $script:inUndoApply = $false }
+}
+$ui.BtnUndo.Add_Click({ Invoke-LuminaUndo })
+
+# Atualiza status vivo no TopCommandBar
+function Update-TopLiveStatus {
+    $whOk = [bool](Get-Process -Name 'windhawk' -ErrorAction SilentlyContinue) -or ((Get-Service -Name 'Windhawk' -ErrorAction SilentlyContinue).Status -eq 'Running')
+    $brOk = [bool](Get-Process -Name 'KineticLyricsBridge' -ErrorAction SilentlyContinue)
+    $whS = if ($whOk) { '● Windhawk' } else { '○ Windhawk' }
+    $brS = if ($brOk) { '● Bridge 38372' } else { '○ Bridge' }
+    $ui.TxtTopLiveStatus.Text = "Lumina Studio v1.1.0  ·  $whS  ·  $brS  ·  SMTC Universal"
+}
+
+# Modos de Contexto em 1 Clique (Trabalho / Cinema / Gamer / Noite)
+function Apply-ContextPreset([string]$mode) {
+    switch ($mode) {
+        'work' {
+            $script:cfg.modo = 'claro'; $script:cfg.estiloCor = 'suave'; $script:cfg.contraste = 'medio'
+            $fx = Get-AudioFxState; $fx.preset = 'voice'; $fx.eq = @($script:AudioFxPresets['voice'].eq); $fx.bass = 0; $fx.clarity = 3
+            [void](Apply-AudioFxDsp $fx)
+            Show-AppliedStatus '💼 Modo Trabalho aplicado (Tema Claro + EQ Voz)'
+        }
+        'cinema' {
+            $script:cfg.modo = 'escuro'; $script:cfg.estiloCor = 'tonal'; $script:cfg.estiloVidro = 'fosco'
+            $fx = Get-AudioFxState; $fx.preset = 'dolby_cinema'; $fx.eq = @($script:AudioFxPresets['dolby_cinema'].eq); $fx.spatialMode = 'dolby3d'
+            [void](Apply-AudioFxDsp $fx)
+            [void](Send-KineticLiveConfig @{ perfprofile = 'balanced'; beatmode = 'cinema' })
+            Show-AppliedStatus '🎬 Modo Cinema aplicado (Escuro + Dolby 3D)'
+        }
+        'gamer' {
+            $script:cfg.modo = 'escuro'; $script:cfg.estiloCor = 'vibrante'
+            $fx = Get-AudioFxState; $fx.preset = 'gaming'; $fx.eq = @($script:AudioFxPresets['gaming'].eq); $fx.spatialMode = 'gaming360'
+            [void](Apply-AudioFxDsp $fx)
+            [void](Send-KineticLiveConfig @{ perfprofile = 'ultralight' })
+            Show-AppliedStatus '🎮 Modo Gamer aplicado (EQ FPS 360° + PulseLyrics Ultra-Light)'
+        }
+        'night' {
+            $script:cfg.modo = 'escuro'; $script:cfg.estiloCor = 'suave'; $script:cfg.fonteCor = 'manual'; $script:cfg.seedHue = 225; $script:cfg.seedChroma = 0.25
+            $fx = Get-AudioFxState; $fx.preset = 'lofi'; $fx.eq = @($script:AudioFxPresets['lofi'].eq); $fx.tube = 45
+            [void](Apply-AudioFxDsp $fx)
+            [void](Send-KineticLiveConfig @{ colorpal = 'lavender'; beatmode = 'cinema' })
+            Show-AppliedStatus '🌙 Modo Noite aplicado (Escuro Suave + Lo-Fi)'
+        }
+    }
+    $ui.SwDark.IsChecked = ($script:cfg.modo -eq 'escuro')
+    Save-Config; Refresh-All
+}
+$ui.BtnCtxWork.Add_Click({   Apply-ContextPreset 'work' })
+$ui.BtnCtxCinema.Add_Click({ Apply-ContextPreset 'cinema' })
+$ui.BtnCtxGamer.Add_Click({  Apply-ContextPreset 'gamer' })
+$ui.BtnCtxNight.Add_Click({  Apply-ContextPreset 'night' })
+
+# Botões de Teste ao Vivo no Estúdio PulseLyrics (Batida + Palavra FX)
+$ui.BtnPulseTestBeat.Add_Click({
+    Ensure-KineticBridgeRunning
+    [void](Invoke-LuminaStereoBassTest)
+    Show-AppliedStatus '⚡ Pulso Sub-Grave 72Hz enviado para testar o Beat Shake!'
+})
+$script:testWordIdx = 0
+$ui.BtnPulseTestWord.Add_Click({
+    Ensure-KineticBridgeRunning
+    $samples = @(
+        @{ title = 'PulseLyrics FX Demo'; artist = 'Lumina Studio'; lrc = "[00:00.00]I love you spinning down in the fire`n[00:03.20]Dancing under stars and rain boom`n[00:06.40]Amor girar cair fogo chuva estrela" }
+        @{ title = 'Word Kinetic Showcase'; artist = 'Lumina Studio'; lrc = "[00:00.00]Heart and love rising up to the sky`n[00:03.00]Thunder boom ice snow music dance`n[00:06.00]Coração voar raio gelo música" }
+    )
+    $s = $samples[$script:testWordIdx % $samples.Count]; $script:testWordIdx++
+    try {
+        $body = [ordered]@{ source = 'lumina-demo'; playing = $true; title = $s.title; artist = $s.artist; currentTime = 0.2; duration = 12; liveLrc = $s.lrc; liveSource = 'demo'; timestamp = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() } | ConvertTo-Json -Compress
+        Invoke-RestMethod -Uri 'http://127.0.0.1:38372/state' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 2 | Out-Null
+        Show-AppliedStatus '✨ Palavras FX (love ♥ · fire · rain · spin) enviadas ao PulseLyrics!'
+    } catch { Show-AppliedStatus 'Inicie a Bridge para testar palavras ao vivo' }
+})
+
+# Galeria Online 4K / Ultrawide (Wallhaven API — 100% assíncrono)
+$script:whGalCat = 'all'
+$script:whGalBusy = $false
+function Load-WallhavenGalleryAsync {
+    if ($script:whGalBusy) { return }
+    $script:whGalBusy = $true
+    $q = "$($ui.TxtWhGalleryQuery.Text)".Trim()
+    $cat = $script:whGalCat
+    $ui.TxtWhGalleryInfo.Text = 'Buscando papéis de parede 4K/Ultrawide no Wallhaven…'
+    $ui.WallhavenGrid.Children.Clear()
+    $galScript = Join-Path $PSScriptRoot 'wallhaven-gallery.ps1'
+    $psG = [PowerShell]::Create()
+    [void]$psG.AddScript({
+        param($p, $qv, $cv)
+        . $p
+        Search-WallhavenWallpapers -query $qv -category $cv -ratio 'auto'
+    }).AddArgument($galScript).AddArgument($q).AddArgument($cat)
+    $hG = $psG.BeginInvoke()
+
+    $gt = New-Object Windows.Threading.DispatcherTimer; $gt.Interval = [TimeSpan]::FromMilliseconds(100)
+    $gt.Tag = [pscustomobject]@{ PS = $psG; Handle = $hG }
+    $gt.Add_Tick({
+        $c = $this.Tag; if (-not $c.Handle.IsCompleted) { return }
+        $this.Stop(); $script:whGalBusy = $false
+        $items = @()
+        try { $items = @($c.PS.EndInvoke($c.Handle)) } catch {}
+        try { $c.PS.Dispose() } catch {}
+        if ($items.Count -eq 0) {
+            $ui.TxtWhGalleryInfo.Text = 'Nenhum wallpaper encontrado ou sem conexão com Wallhaven.'
+            return
+        }
+        $ui.TxtWhGalleryInfo.Text = "Encontrados $($items.Count) papéis de parede na proporção do seu monitor · Clique em Windows ou Idle para baixar e aplicar"
+        foreach ($it in $items) {
+            $card = New-Object Windows.Controls.Border; $card.Width = 196; $card.Margin = Th '0,0,10,10'; $card.CornerRadius = [Windows.CornerRadius]::new(16); $card.Background = $win.Resources['Surface']; $card.BorderBrush = $win.Resources['Outline']; $card.BorderThickness = Th 1; $card.Padding = Th 6
+            $sp = New-Object Windows.Controls.StackPanel
+            $imgB = New-Object Windows.Controls.Border; $imgB.Height = 102; $imgB.CornerRadius = [Windows.CornerRadius]::new(11); $imgB.Background = Brush (Col '#12131A'); $imgB.ClipToBounds = $true
+            $im = New-Object Windows.Controls.Image; $im.Stretch = 'UniformToFill'; [Windows.Media.RenderOptions]::SetBitmapScalingMode($im, 'HighQuality')
+            try { $im.Source = Get-WhPreviewBitmap $it.ThumbUrl 240 } catch {}
+            $imgB.Child = $im; [void]$sp.Children.Add($imgB)
+            $resT = New-Object Windows.Controls.TextBlock; $resT.Text = "$($it.Resolution) · $($it.Category)"; $resT.FontSize = 10.5; $resT.Foreground = $win.Resources['OnSurfaceVar']; $resT.Margin = Th '4,5,4,4'
+            [void]$sp.Children.Add($resT)
+            $row = New-Object Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'
+            $bWin = New-Object Windows.Controls.Button; $bWin.Style = $win.Resources['Pill']; $bWin.Content = 'Windows'; $bWin.Padding = Th '10,3'; $bWin.FontSize = 11; $bWin.Margin = Th '0,0,5,0'; $bWin.Tag = $it
+            $bWin.Add_Click({
+                $d = $this.Tag; Show-ApplyingStatus "Baixando $($d.Id)…"
+                $fp = Download-WallhavenImage $d.FullUrl $d.Id
+                if ($fp) { Set-StaticWallpaper $fp; Show-AppliedStatus "Wallpaper $($d.Id) aplicado!" }
+            })
+            $bIdle = New-Object Windows.Controls.Button; $bIdle.Style = $win.Resources['PillTonal']; $bIdle.Content = 'Idle Pulse'; $bIdle.Padding = Th '10,3'; $bIdle.FontSize = 11; $bIdle.Tag = $it
+            $bIdle.Add_Click({
+                $d = $this.Tag; Show-ApplyingStatus "Baixando $($d.Id) para PulseLyrics…"
+                $fp = Download-WallhavenImage $d.FullUrl $d.Id
+                if ($fp) {
+                    $opt = Optimize-WallpaperForMonitor $fp
+                    [void](Send-KineticLiveConfig @{ clockstyle = 'mond'; idlebgmode = 'image'; idlebgfile = $opt })
+                    Show-AppliedStatus "Fundo Idle do PulseLyrics atualizado!"
+                }
+            })
+            [void]$row.Children.Add($bWin); [void]$row.Children.Add($bIdle)
+            [void]$sp.Children.Add($row)
+            $card.Child = $sp
+            [void]$ui.WallhavenGrid.Children.Add($card)
+        }
+    })
+    $gt.Start()
+}
+$ui.TxtWhGalleryQuery.Add_TextChanged({ $ui.TxtWhGalleryHint.Visibility = if ($ui.TxtWhGalleryQuery.Text) { 'Collapsed' } else { 'Visible' } })
+$ui.BtnWhGalleryLoad.Add_Click({ Load-WallhavenGalleryAsync })
+function Set-WhGalCat([string]$c) {
+    $script:whGalCat = $c; $p = $win.Resources['Pill']; $t = $win.Resources['PillTonal']
+    $ui.BtnWhGalAll.Style     = if ($c -eq 'all')     { $p } else { $t }
+    $ui.BtnWhGalAnime.Style   = if ($c -eq 'anime')   { $p } else { $t }
+    $ui.BtnWhGalMinimal.Style = if ($c -eq 'minimal') { $p } else { $t }
+    Load-WallhavenGalleryAsync
+}
+$ui.BtnWhGalAll.Add_Click({     Set-WhGalCat 'all' })
+$ui.BtnWhGalAnime.Add_Click({   Set-WhGalCat 'anime' })
+$ui.BtnWhGalMinimal.Add_Click({ Set-WhGalCat 'minimal' })
+
+# Customizador da Tela de Bloqueio (Lock Screen)
+if ($cfg.lockScreenImg) { $ui.TxtLockImgStatus.Text = "Imagem personalizada: $(Split-Path $cfg.lockScreenImg -Leaf)" }
+$ui.BtnLockPickImg.Add_Click({
+    $ofd = New-Object System.Windows.Forms.OpenFileDialog
+    $ofd.Title = 'Escolher imagem da Tela de Bloqueio'; $ofd.Filter = 'Imagens|*.jpg;*.jpeg;*.png;*.bmp'
+    if ($ofd.ShowDialog() -ne 'OK') { return }
+    Set-CfgSafe 'lockScreenImg' $ofd.FileName; Save-Config
+    $ui.TxtLockImgStatus.Text = "Imagem personalizada: $(Split-Path $ofd.FileName -Leaf)"
+    try {
+        $regLock = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\PersonalizationCSP'
+        $psCmd = "New-Item -Path '$regLock' -Force | Out-Null; Set-ItemProperty -Path '$regLock' -Name LockScreenImagePath -Value '$($ofd.FileName)' -Type String; Set-ItemProperty -Path '$regLock' -Name LockScreenImageStatus -Value 1 -Type DWord"
+        Start-Process "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command `"$psCmd`"" -Verb RunAs -WindowStyle Hidden
+        Show-AppliedStatus 'Imagem da Tela de Bloqueio aplicada!'
+    } catch { Show-AppliedStatus 'Salvo (permissão de administrador necessária para aplicar no Lock Screen)' }
+})
+$ui.BtnLockResetImg.Add_Click({
+    Set-CfgSafe 'lockScreenImg' ''; Save-Config
+    $ui.TxtLockImgStatus.Text = 'Usando imagem padrão / sincronizada com o papel de parede'
+    Show-AppliedStatus 'Tela de Bloqueio sincronizada com o papel de parede'
+})
+
+# Microfone & Voz FX + Mixer de Volume por Aplicativo
+function Update-MicVoiceAndMixer {
+    $ui.MicVoicePresetList.Children.Clear()
+    $curMic = if ($script:cfg.micVoicePreset) { "$($script:cfg.micVoicePreset)" } else { 'off' }
+    if ($script:MicVoicePresets.Contains($curMic)) { $ui.TxtMicVoiceDesc.Text = $script:MicVoicePresets[$curMic].desc }
+    foreach ($k in $script:MicVoicePresets.Keys) {
+        $ch = New-Chip $script:MicVoicePresets[$k].label ($curMic -eq $k) @{ kind = 'none' }
+        $ch.Tag = $k
+        $ch.Add_MouseLeftButtonUp({
+            $pk = [string]$this.Tag
+            Set-CfgSafe 'micVoicePreset' $pk; Save-Config
+            $r = Apply-MicVoiceFx $pk 0.0
+            Update-MicVoiceAndMixer
+            Show-AppliedStatus $r.Message
+        })
+        [void]$ui.MicVoicePresetList.Children.Add($ch)
+    }
+
+    $ui.AppMixerList.Children.Clear()
+    $sessions = @(Get-AudioAppSessions)
+    if ($sessions.Count -eq 0) {
+        $tb = New-Object Windows.Controls.TextBlock; $tb.Text = 'Nenhum aplicativo reproduzindo áudio no momento. Toque algo no YouTube Music, Spotify ou Discord e clique em Atualizar.'; $tb.FontSize = 12; $tb.Foreground = $win.Resources['OnSurfaceVar']; $tb.TextWrapping = 'Wrap'
+        [void]$ui.AppMixerList.Children.Add($tb)
+        return
+    }
+    foreach ($s in $sessions) {
+        $row = New-Object Windows.Controls.Grid; $row.Margin = Th '0,0,0,8'
+        $c0 = New-Object Windows.Controls.ColumnDefinition; $c0.Width = New-Object Windows.GridLength 170
+        $c1 = New-Object Windows.Controls.ColumnDefinition; $c1.Width = New-Object Windows.GridLength(1, [Windows.GridUnitType]::Star)
+        $c2 = New-Object Windows.Controls.ColumnDefinition; $c2.Width = New-Object Windows.GridLength 46
+        [void]$row.ColumnDefinitions.Add($c0); [void]$row.ColumnDefinitions.Add($c1); [void]$row.ColumnDefinitions.Add($c2)
+        $nm = New-Object Windows.Controls.TextBlock; $nm.Text = $s.Name; $nm.FontSize = 12.5; $nm.FontWeight = 'SemiBold'; $nm.Foreground = $win.Resources['OnSurface']; $nm.VerticalAlignment = 'Center'; $nm.TextTrimming = 'CharacterEllipsis'
+        $sl = New-Object Windows.Controls.Slider; $sl.Minimum = 0; $sl.Maximum = 100; $sl.Value = $s.VolumePct; $sl.VerticalAlignment = 'Center'; $sl.Margin = Th '10,0,10,0'
+        $vl = New-Object Windows.Controls.TextBlock; $vl.Text = "$($s.VolumePct)%"; $vl.FontSize = 12; $vl.FontWeight = 'SemiBold'; $vl.Foreground = $win.Resources['Primary']; $vl.HorizontalAlignment = 'Right'; $vl.VerticalAlignment = 'Center'
+        $sl.Tag = @{ pid = $s.Pid; lbl = $vl }
+        $sl.Add_ValueChanged({
+            $d = $this.Tag; $v = [int][Math]::Round($this.Value)
+            $d.lbl.Text = "$v%"
+            [void](Set-AudioAppVolume $d.pid $v)
+        })
+        [Windows.Controls.Grid]::SetColumn($nm, 0); [void]$row.Children.Add($nm)
+        [Windows.Controls.Grid]::SetColumn($sl, 1); [void]$row.Children.Add($sl)
+        [Windows.Controls.Grid]::SetColumn($vl, 2); [void]$row.Children.Add($vl)
+        [void]$ui.AppMixerList.Children.Add($row)
+    }
+}
+$ui.BtnOpenMicProps.Add_Click({ Start-Process 'mmsys.cpl' -ArgumentList ',1' })
+$ui.BtnMixerRefresh.Add_Click({ Update-MicVoiceAndMixer; Show-AppliedStatus 'Mixer atualizado' })
+Update-MicVoiceAndMixer
+
+# 4 Perfis .lumina Curados Prontos (1 Clique)
+$ui.BtnProfOled.Add_Click({
+    Apply-Theme @{ modo = 'escuro'; fonteCor = 'manual'; seedHue = 220; seedChroma = 0.08; estiloCor = 'mono'; contraste = 'medio'; cantos = 'menor'; forma = 'quadrado'; estiloVidro = 'fosco' }
+    Show-AppliedStatus '🌌 Perfil OLED Minimal aplicado!'
+})
+$ui.BtnProfAnime.Add_Click({
+    Apply-Theme @{ modo = 'escuro'; fonteCor = 'manual'; seedHue = 325; seedChroma = 0.72; estiloCor = 'suave'; contraste = 'padrao'; cantos = 'maximo'; forma = 'gota'; estiloVidro = 'fosco' }
+    [void](Send-KineticLiveConfig @{ colorpal = 'lavender'; beatmode = 'strobe' })
+    Show-AppliedStatus '🌸 Perfil Anime Pastel aplicado!'
+})
+$ui.BtnProfCyber.Add_Click({
+    Apply-Theme @{ modo = 'escuro'; fonteCor = 'manual'; seedHue = 195; seedChroma = 1.0; estiloCor = 'vibrante'; contraste = 'medio'; cantos = 'padrao'; forma = 'squircle'; estiloVidro = 'cristal' }
+    [void](Send-KineticLiveConfig @{ colorpal = 'vivid'; beatmode = 'hyper' })
+    Show-AppliedStatus '🧊 Perfil Cyber Glass aplicado!'
+})
+$ui.BtnProfMac.Add_Click({
+    Apply-Theme @{ modo = 'claro'; fonteCor = 'auto'; estiloCor = 'tonal'; contraste = 'padrao'; cantos = 'maior'; forma = 'arredondado'; estiloVidro = 'fosco'; temaIcones = $false }
+    Show-AppliedStatus '🍎 Perfil macOS Clean aplicado!'
+})
+
 $win.Add_ContentRendered({
+    if ($script:splashWin) { try { $script:splashWin.Close(); $script:splashWin = $null } catch {} }
+    Update-TopLiveStatus
     Update-ResponsiveLayout; Refresh-All; Load-Walls
     $win.Dispatcher.BeginInvoke([Action]{
         Test-WindhawkRunningAndPrompt
@@ -5280,6 +6208,16 @@ $win.Add_ContentRendered({
 if (-not $task) { Show-AppliedStatus 'Atenção: sincronização não instalada' }
 $win.Dispatcher.Add_UnhandledException({
     param($s, $e)
+    try {
+        $errLog = Join-Path $cache 'ui-errors.log'
+        New-Item -ItemType Directory -Force $cache | Out-Null
+        if ((Test-Path $errLog) -and (Get-Item $errLog).Length -gt 131072) {
+            Remove-Item $errLog -Force -ErrorAction SilentlyContinue
+        }
+        $ex = $e.Exception
+        $entry = "[{0:yyyy-MM-dd HH:mm:ss}] {1}: {2}`r`n{3}`r`n---" -f (Get-Date), $ex.GetType().Name, $ex.Message, $ex.StackTrace
+        Add-Content -Path $errLog -Value $entry -Encoding UTF8 -ErrorAction SilentlyContinue
+    } catch {}
     $e.Handled = $true
 })
 [void]$win.ShowDialog()

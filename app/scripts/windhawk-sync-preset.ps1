@@ -45,7 +45,7 @@ if (-not (Test-Path $curatedJson) -or (Get-Item $curatedJson).Length -lt 1000) {
         Set-SyncProg 6 'Baixando perfil oficial de 62 mods do GitHub…'
         New-Item -ItemType Directory -Force (Split-Path $curatedJson) | Out-Null
         $wc0 = New-Object System.Net.WebClient
-        $wc0.Headers.Add('User-Agent', 'LuminaStudio/1.0.2')
+        $wc0.Headers.Add('User-Agent', 'LuminaStudio/1.1.0')
         $wc0.DownloadFile('https://raw.githubusercontent.com/lzteamproject/lumina-studio/main/windhawk/mods-curados.json', $curatedJson)
         $wc0.Dispose()
     } catch {
@@ -101,7 +101,7 @@ if (-not $whRoot) {
     try {
         $whSetup = Join-Path $cacheDir 'windhawk_setup.exe'
         $wc = New-Object System.Net.WebClient
-        $wc.Headers.Add('User-Agent', 'LuminaStudio/1.0.2')
+        $wc.Headers.Add('User-Agent', 'LuminaStudio/1.1.0')
         $wc.DownloadFile('https://ramensoftware.com/downloads/windhawk_setup.exe', $whSetup)
         $wc.Dispose()
         if ((Test-Path $whSetup) -and (Get-Item $whSetup).Length -gt 1MB) {
@@ -229,7 +229,7 @@ if ($toCompile.Count -gt 0) {
         try {
             if (-not (Test-Path $srcPath) -or (Get-Item $srcPath).Length -lt 100) {
                 $wc = New-Object System.Net.WebClient
-                $wc.Headers.Add('User-Agent', 'LuminaStudio/1.0.2')
+                $wc.Headers.Add('User-Agent', 'LuminaStudio/1.1.0')
                 $wc.DownloadFile("https://raw.githubusercontent.com/ramensoftware/windhawk-mods/main/mods/$modId.wh.cpp", $srcPath)
                 $wc.Dispose()
             }

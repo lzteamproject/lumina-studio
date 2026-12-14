@@ -189,8 +189,13 @@ if (`$svc) {
         if (-not (Get-Process -Name 'explorer' -ErrorAction SilentlyContinue)) {
             Start-Process 'explorer.exe'
         }
-        $whExe = 'C:\Program Files\Windhawk\windhawk.exe'
-        if ((Test-Path $whExe) -and -not (Get-Process -Name 'windhawk' -ErrorAction SilentlyContinue)) {
+        $whExe = @(
+            (Get-Process -Name 'windhawk' -ErrorAction SilentlyContinue | Select-Object -First 1).Path,
+            'C:\Program Files\Windhawk\windhawk.exe',
+            "$env:LOCALAPPDATA\Programs\Windhawk\windhawk.exe",
+            "$env:LOCALAPPDATA\Windhawk\windhawk.exe"
+        ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+        if ($whExe -and -not (Get-Process -Name 'windhawk' -ErrorAction SilentlyContinue)) {
             Start-Process $whExe -ArgumentList '-tray-only' -ErrorAction SilentlyContinue
         }
     }

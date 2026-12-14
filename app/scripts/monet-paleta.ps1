@@ -77,9 +77,33 @@ function Get-MonetConfig {
 
 # Resolve a imagem real do Wallpaper Engine (prioriza idlebgfile/bgfile em wallpapers web antes do preview.gif)
 function Get-WEActiveWallpaperImage {
-    $roots = @('C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine') +
-             (Get-PSDrive -PSProvider FileSystem | ForEach-Object { Join-Path $_.Root 'SteamLibrary\steamapps\common\wallpaper_engine' })
-    $weCfgPath = $roots | ForEach-Object { Join-Path $_ 'config.json' } | Where-Object { Test-Path $_ } | Select-Object -First 1
+    $cands = New-Object System.Collections.Generic.List[string]
+    $proc = Get-Process wallpaper64, wallpaper32 -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($proc -and $proc.Path) { $cands.Add((Split-Path $proc.Path)) }
+    foreach ($rk in @('HKCU:\Software\Valve\Steam', 'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam')) {
+        foreach ($prop in @('SteamPath', 'InstallPath')) {
+            $sp = (Get-ItemProperty $rk -Name $prop -ErrorAction SilentlyContinue).$prop
+            if ($sp) {
+                $spNorm = ($sp -replace '/', '\').TrimEnd('\')
+                $cands.Add((Join-Path $spNorm 'steamapps\common\wallpaper_engine'))
+                $vdf = Join-Path $spNorm 'steamapps\libraryfolders.vdf'
+                if (Test-Path $vdf) {
+                    Select-String -Path $vdf -Pattern '"path"\s+"([^"]+)"' -ErrorAction SilentlyContinue | ForEach-Object {
+                        $lp = ($_.Matches[0].Groups[1].Value -replace '\\\\', '\').TrimEnd('\')
+                        $cands.Add((Join-Path $lp 'steamapps\common\wallpaper_engine'))
+                    }
+                }
+            }
+        }
+    }
+    $cands.Add('C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine')
+    foreach ($drv in (Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue)) {
+        if (-not $drv.Root) { continue }
+        foreach ($sub in @('Steam\steamapps\common\wallpaper_engine', 'SteamLibrary\steamapps\common\wallpaper_engine', 'Games\Steam\steamapps\common\wallpaper_engine', 'Games\SteamLibrary\steamapps\common\wallpaper_engine')) {
+            $cands.Add((Join-Path $drv.Root $sub))
+        }
+    }
+    $weCfgPath = $cands | Select-Object -Unique | ForEach-Object { Join-Path $_ 'config.json' } | Where-Object { Test-Path $_ } | Select-Object -First 1
     if (-not $weCfgPath) { return $null }
     try {
         $raw = [IO.File]::ReadAllText($weCfgPath)
